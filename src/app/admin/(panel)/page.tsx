@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/admin-session";
 import { cn } from "@/lib/cn";
+import { formatDateTime } from "@/lib/format";
+import { getSiteSettings } from "@/lib/site-settings";
 import { getDashboardSummary, UPCOMING_DAYS } from "@/services/admin-dashboard";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -53,19 +55,10 @@ function Stat({
   );
 }
 
-const when = (iso: string, timeZone?: string) =>
-  new Intl.DateTimeFormat(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    ...(timeZone && { timeZone }),
-  }).format(new Date(iso));
-
 async function Dashboard() {
   const admin = await requireAdmin("/admin");
-  const summary = await getDashboardSummary();
+  const [summary, settings] = await Promise.all([getDashboardSummary(), getSiteSettings()]);
+  const { regional } = settings;
 
   return (
     <>
@@ -89,8 +82,18 @@ async function Dashboard() {
         <Stat label="Reserved" value={summary.cars.Reserved} href="/admin/cars?status=Reserved" />
         <Stat label="Sold" value={summary.cars.Sold} href="/admin/cars?status=Sold" />
         <Stat label="Drafts" value={summary.cars.Draft} href="/admin/cars?status=Draft" />
-        <Stat label="New enquiries" value={summary.newEnquiries} highlight />
-        <Stat label="Pending test drives" value={summary.pendingTestDrives} highlight />
+        <Stat
+          label="New enquiries"
+          value={summary.newEnquiries}
+          href="/admin/enquiries?status=New"
+          highlight
+        />
+        <Stat
+          label="Pending test drives"
+          value={summary.pendingTestDrives}
+          href="/admin/test-drives?status=Pending"
+          highlight
+        />
       </section>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
@@ -108,12 +111,16 @@ async function Dashboard() {
               {summary.recentEnquiries.map((e) => (
                 <li key={e.id} className="flex items-start justify-between gap-4 py-3 text-sm">
                   <div className="min-w-0">
-                    <p className="font-medium">{e.name}</p>
+                    <Link href={`/admin/enquiries/${e.id}`} className="font-medium hover:underline">
+                      {e.name}
+                    </Link>
                     <p className="text-text-muted truncate">{e.carTitle ?? "General enquiry"}</p>
                   </div>
                   <div className="shrink-0 text-right">
                     <Badge tone={e.status === "New" ? "success" : "neutral"}>{e.status}</Badge>
-                    <p className="text-text-subtle mt-1 text-xs">{when(e.createdAt)}</p>
+                    <p className="text-text-subtle mt-1 text-xs">
+                      {formatDateTime(e.createdAt, regional, "short")}
+                    </p>
                   </div>
                 </li>
               ))}
@@ -135,7 +142,12 @@ async function Dashboard() {
               {summary.upcomingTestDrives.map((t) => (
                 <li key={t.id} className="flex items-start justify-between gap-4 py-3 text-sm">
                   <div className="min-w-0">
-                    <p className="font-medium">{t.name}</p>
+                    <Link
+                      href={`/admin/test-drives/${t.id}`}
+                      className="font-medium hover:underline"
+                    >
+                      {t.name}
+                    </Link>
                     <p className="text-text-muted truncate">{t.carTitle}</p>
                     {t.carStatus !== "Available" && (
                       // FR-ADM-012: the car left Available after the request was made.
@@ -146,7 +158,13 @@ async function Dashboard() {
                     )}
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="tabular-nums">{when(t.requestedAt, t.timezone)}</p>
+                    <p className="tabular-nums">
+                      {formatDateTime(
+                        t.requestedAt,
+                        { locale: regional.locale, timezone: t.timezone },
+                        "short",
+                      )}
+                    </p>
                     <a href={`tel:${t.phone}`} className="text-text-subtle hover:text-text text-xs">
                       {t.phone}
                     </a>

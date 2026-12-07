@@ -20,7 +20,12 @@ import { CarSidePanel } from "./car-side-panel";
  * so a change made meanwhile by someone else is reported instead of overwritten.
  */
 
-export type Regional = { currency: string; mileageUnit: "km" | "mi"; locale: string };
+export type Regional = {
+  currency: string;
+  mileageUnit: "km" | "mi";
+  locale: string;
+  timezone: string;
+};
 
 const CARS_API = "/api/admin/cars";
 
@@ -489,6 +494,7 @@ export function CarEditor({
           openTestDrives={openTestDrives}
           publicationIssues={publicationIssues}
           confirm={confirm}
+          regional={regional}
         />
       )}
     </div>

@@ -169,6 +169,15 @@ export const siteSettingsSchema = z.object({
 });
 
 export type SiteSettings = z.infer<typeof siteSettingsSchema>;
+
+/** PATCH /api/admin/settings: the full settings, the version loaded (null before the first save). */
+export const settingsUpdateSchema = z.object({
+  settings: siteSettingsSchema,
+  expectedUpdatedAt: z.iso
+    .datetime({ offset: true, message: "Reload the settings and try again" })
+    .nullable(),
+  confirmCurrencyChange: z.boolean().default(false),
+});
 export type SiteSettingsInput = z.input<typeof siteSettingsSchema>;
 
 /**

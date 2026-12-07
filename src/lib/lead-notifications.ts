@@ -135,3 +135,58 @@ export async function notifyTestDrive(
       }),
   ]);
 }
+
+const STATUS_LINES: Partial<Record<string, (when: string) => string[]>> = {
+  Confirmed: (when) => [
+    `Your test drive is confirmed for ${when}.`,
+    "We look forward to seeing you.",
+  ],
+  Rejected: (when) => [
+    `Unfortunately we can't offer the test drive you asked for on ${when}.`,
+    "Please reply or call us to find another time.",
+  ],
+  Cancelled: (when) => [
+    `Your test drive on ${when} has been cancelled.`,
+    "Please reply or call us if you'd like to arrange another time.",
+  ],
+};
+
+/** UC-06 step 5: the customer hears when their request is confirmed, rejected or cancelled. */
+export function testDriveStatusEmail(
+  lead: TestDriveNotice,
+  status: string,
+  settings: SiteSettings,
+): { subject: string; text: string } | null {
+  const lines = STATUS_LINES[status];
+  if (!lines) return null;
+  const when = formatRequestedTime(lead.requestedAt, settings, lead.timezone);
+  const contact = [settings.contact.phone, settings.contact.email].filter(Boolean).join(" · ");
+  return {
+    subject: `Test drive ${status.toLowerCase()} – ${lead.carSnapshot.title}`,
+    text: [
+      `Hello ${lead.name},`,
+      "",
+      ...lines(when),
+      "",
+      `Vehicle: ${lead.carSnapshot.title}`,
+      ...(contact ? [`Contact: ${contact}`] : []),
+      "",
+      `– ${settings.identity.dealershipName}`,
+    ].join("\n"),
+  };
+}
+
+export async function notifyTestDriveStatus(
+  lead: TestDriveNotice,
+  status: string,
+  settings: SiteSettings,
+): Promise<void> {
+  const email = testDriveStatusEmail(lead, status, settings);
+  if (!email || !lead.email) return;
+  await sendEmail({
+    to: lead.email,
+    ...email,
+    replyTo: settings.contact.email || undefined,
+    template: `test-drive-${status.toLowerCase()}`,
+  });
+}

@@ -64,7 +64,7 @@ tests/            unit, integration, e2e
 6. **Comparison, favourites and lead forms - done**
 7. **Admin authentication - done**
 8. **Admin dashboard and inventory - done**
-9. Lead management and settings
+9. **Lead management and settings - done**
 10. QA, hardening and launch
 
 ## Data
@@ -155,6 +155,31 @@ tests/            unit, integration, e2e
   Cloudinary, and it must be in `CLOUDINARY_UPLOAD_FOLDER` and meet BR-016 (JPEG, PNG, WebP
   or AVIF, 10 MB, 20 per listing). Removed images are deleted after the save. Without the
   `CLOUDINARY_*` variables, everything except adding images still works.
+
+## Leads and settings (SRS 5.11, 5.12)
+
+- `/admin/enquiries`: newest first, filter by status, type and received date (calendar days
+  in the business timezone), search by name, email or phone (a local number such as
+  `0300 1112233` finds the stored `+92300…`). The detail page shows the message, contact
+  links (call, WhatsApp, email), the linked car (live listing, or its snapshot once
+  deleted), status actions along SRS 8.4.2, an internal note and the history.
+- `/admin/test-drives`: open requests (Pending and Confirmed) in appointment order by
+  default, filter by status and requested date, search by name or phone. Requests whose car
+  has left Available are flagged; they are never cancelled automatically. Confirming over
+  another Confirmed request for the same car returns a 409 overlap warning and needs a second
+  confirmation; Completed is possible only after the slot has started. With email set up,
+  the customer is emailed when a request is confirmed, rejected or cancelled.
+- Every lead status change is appended to its history with the acting administrator. Updates
+  carry the version the page loaded (409 when stale). Enquiries and test-drive requests can
+  be deleted permanently for data-deletion requests (FR-CRM-010).
+- `/admin/settings` edits every group in SRS 8.3.4: dealership identity and logo, contact
+  details and opening hours, social links, currency, locale, timezone and mileage unit,
+  inventory options, the test-drive policy, lead notifications and consent, and homepage
+  content. Empty optional values hide their feature on the site. Changing the currency asks
+  for confirmation and never converts stored prices. Saving expires the settings cache, so
+  the public site shows the change on the next request. Logo and hero images use the same
+  signed Cloudinary uploads as vehicle images.
+- Admin dates are shown in the business timezone and locale from settings.
 
 ## Environment
 

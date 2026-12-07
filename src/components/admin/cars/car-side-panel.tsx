@@ -8,10 +8,12 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { toast } from "@/components/ui/toaster";
 import { CAR_TRANSITIONS, type CarStatus } from "@/config/constants";
 import { carHref } from "@/config/inventory";
+import { formatDateTime } from "@/lib/format";
 import type { AdminCar } from "@/services/admin-cars";
 import type { PublicationIssue } from "@/validations/car";
 import { adminFetch } from "../api-client";
 import type { ConfirmOptions } from "../confirm-dialog";
+import { StatusHistory, type AdminRegional } from "../status-history";
 
 /**
  * Status, publication checklist, preview, delete and history for one listing
@@ -33,18 +35,15 @@ const ACTION_LABEL: Record<CarStatus, Partial<Record<CarStatus, string>>> = {
   Archived: { Draft: "Restore as draft" },
 };
 
-const formatWhen = (iso: string) =>
-  new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(iso),
-  );
-
 export function CarSidePanel({
   car,
   dirty,
   openTestDrives,
   publicationIssues,
   confirm,
+  regional,
 }: {
+  regional: AdminRegional;
   car: AdminCar;
   dirty: boolean;
   openTestDrives: number;
@@ -260,39 +259,11 @@ export function CarSidePanel({
         )}
       </section>
 
-      <section
-        aria-labelledby="history-title"
-        className="border-line bg-ink-900 rounded-card border p-5"
-      >
-        <h2 id="history-title" className="font-semibold">
-          History
-        </h2>
-        <ol className="mt-3 space-y-3 text-sm">
-          {[...car.statusHistory].reverse().map((h, i) => (
-            <li key={`${h.changedAt}-${i}`} className="border-line border-l-2 pl-3">
-              <p>
-                {h.from ? (
-                  <>
-                    {h.from} → <span className="font-medium">{h.to}</span>
-                  </>
-                ) : (
-                  <>
-                    Created as <span className="font-medium">{h.to}</span>
-                  </>
-                )}
-              </p>
-              <p className="text-text-subtle text-xs">
-                {formatWhen(h.changedAt)}
-                {h.changedBy ? ` · ${h.changedBy}` : " · System"}
-              </p>
-              {h.note && <p className="text-text-muted mt-1 whitespace-pre-line">{h.note}</p>}
-            </li>
-          ))}
-        </ol>
-        <p className="text-text-subtle mt-4 text-xs">
-          Created {formatWhen(car.createdAt)} · Last saved {formatWhen(car.updatedAt)}
-        </p>
-      </section>
+      <StatusHistory
+        entries={car.statusHistory}
+        regional={regional}
+        footer={`Created ${formatDateTime(car.createdAt, regional)} · Last saved ${formatDateTime(car.updatedAt, regional)}`}
+      />
 
       <section className="border-danger/30 rounded-card border p-5">
         <h2 className="font-semibold">Delete listing</h2>

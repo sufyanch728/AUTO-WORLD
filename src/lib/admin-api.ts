@@ -3,17 +3,26 @@ import { revalidateTag } from "next/cache";
 import type { z } from "zod";
 import { CARS_TAG } from "@/services/cars";
 import type { ServiceResult } from "@/services/admin-cars";
+import type { LeadResult } from "@/services/admin-leads";
 import { apiError } from "./api";
 import { readJsonBody } from "./request";
 
 /** Shared pieces of the admin Route Handlers (SRS 7.3, 7.4). */
 
-/** Field errors keyed by field name; SEO fields keep their nested name ("seo.metaTitle"). */
+/**
+ * Field errors keyed by field name. SEO fields keep their nested name ("seo.metaTitle")
+ * and settings their full path ("contact.openingHours.2.close").
+ */
 export function adminFieldErrors(error: z.ZodError): Record<string, string> {
   const fields: Record<string, string> = {};
   for (const issue of error.issues) {
     const [first, second] = issue.path;
-    const key = first === "seo" && second ? `seo.${String(second)}` : String(first ?? "form");
+    const key =
+      first === "settings"
+        ? issue.path.slice(1).map(String).join(".") || "form" // settings keep their full path
+        : first === "seo" && second
+          ? `seo.${String(second)}`
+          : String(first ?? "form");
     fields[key] ??= issue.message;
   }
   return fields;
@@ -82,4 +91,24 @@ export function revalidateCars(): void {
 export function logAdminError(scope: string, error: unknown, requestId: string): Response {
   console.error(`[admin] ${scope} failed:`, (error as Error).message, { requestId });
   return apiError(requestId, "INTERNAL_ERROR", "Something went wrong. Please try again.");
+}
+
+/** Error response for an admin lead update (SRS 7.4). */
+export function leadError(
+  requestId: string,
+  result: Exclude<LeadResult<unknown>, { kind: "ok" }>,
+  goneMessage: string,
+): Response {
+  switch (result.kind) {
+    case "not-found":
+      return apiError(requestId, "NOT_FOUND", goneMessage);
+    case "conflict":
+      return apiError(requestId, "CONFLICT", result.message);
+    case "invalid":
+      return apiError(requestId, "VALIDATION_ERROR", result.message, { fields: result.fields });
+    case "needs-confirmation":
+      return apiError(requestId, "CONFLICT", result.message, {
+        fields: { overlap: result.message },
+      });
+  }
 }

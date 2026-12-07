@@ -22,7 +22,7 @@ export type EditorImage = {
 
 type Upload = { key: string; name: string; progress: number; error?: string };
 
-type Signature = {
+export type Signature = {
   apiKey: string;
   timestamp: number;
   folder: string;
@@ -35,7 +35,7 @@ type Signature = {
 const ACCEPT = ["image/jpeg", "image/png", "image/webp", "image/avif"];
 const MAX_MB = UPLOAD_LIMITS.maxBytes / (1024 * 1024);
 
-function uploadFile(
+export function uploadFile(
   file: File,
   sig: Signature,
   onProgress: (fraction: number) => void,

@@ -9,7 +9,7 @@ import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { CAR_STATUSES } from "@/config/constants";
 import { requireAdmin } from "@/lib/admin-session";
 import { cn } from "@/lib/cn";
-import { formatPrice } from "@/lib/format";
+import { formatDateTime, formatPrice } from "@/lib/format";
 import { getSiteSettings } from "@/lib/site-settings";
 import { listAdminCars } from "@/services/admin-cars";
 import { adminCarListQuerySchema, type AdminCarListQuery } from "@/validations/car";
@@ -34,8 +34,6 @@ function hrefFor(query: AdminCarListQuery, patch: Partial<AdminCarListQuery>): s
   const qs = params.toString();
   return qs ? `/admin/cars?${qs}` : "/admin/cars";
 }
-
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 async function CarList({
   searchParams,
@@ -177,7 +175,7 @@ async function CarList({
                     <StatusBadge status={car.status} />
                   </td>
                   <td className="text-text-muted px-4 py-3">
-                    {dateFormat.format(new Date(car.updatedAt))}
+                    {formatDateTime(car.updatedAt, settings.regional, "date")}
                   </td>
                 </tr>
               ))}
