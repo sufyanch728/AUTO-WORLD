@@ -1,35 +1,32 @@
-import { ButtonLink } from "@/components/ui/button";
-import { Container } from "@/components/ui/container";
+import { BrowseBy } from "@/components/home/browse-by";
+import { CtaBand } from "@/components/home/cta-band";
+import { FeaturedCars } from "@/components/home/featured-cars";
+import { Hero } from "@/components/home/hero";
+import { Highlights } from "@/components/home/highlights";
+import { Testimonials } from "@/components/home/testimonials";
 import { getSiteSettings } from "@/lib/site-settings";
+import { getFeaturedCars, getInventoryFacets } from "@/services/cars";
 
 /**
- * Holding home page inside the Phase 2 shell. The real home page
- * (FR-HOME-001 to FR-HOME-008) replaces it in Phase 4.
+ * Home page (FR-HOME-001 to 008). Every listing shown comes from the public car service,
+ * which returns only public-eligible listings (FR-HOME-008). Optional sections hide
+ * themselves when their content is empty.
  */
 export default async function Home() {
-  const { content, identity } = await getSiteSettings();
-  const { hero } = content;
+  const settings = await getSiteSettings();
+  const [featured, facets] = await Promise.all([
+    getFeaturedCars(settings.inventory.featuredLimit),
+    getInventoryFacets(settings.inventory.showSoldListings),
+  ]);
 
   return (
-    <section className="relative flex flex-1 items-center overflow-hidden">
-      <div aria-hidden className="bg-hero-glow pointer-events-none absolute inset-0" />
-      <Container className="relative py-24 sm:py-32">
-        <p className="text-electric-400 text-sm font-semibold tracking-[0.25em] uppercase">
-          {identity.dealershipName}
-        </p>
-        <h1 className="mt-4 max-w-3xl text-5xl leading-tight font-bold text-balance sm:text-6xl">
-          {hero.headline}
-        </h1>
-        <p className="text-text-muted mt-6 max-w-xl text-lg">{hero.text}</p>
-        <div className="mt-10 flex flex-wrap gap-4">
-          <ButtonLink href="/cars" size="lg">
-            {hero.ctaLabel}
-          </ButtonLink>
-          <ButtonLink href="/contact" size="lg" variant="secondary">
-            Contact us
-          </ButtonLink>
-        </div>
-      </Container>
-    </section>
+    <>
+      <Hero settings={settings} inStock={facets.total} />
+      <Highlights items={settings.content.highlights} />
+      <FeaturedCars cars={featured} regional={settings.regional} />
+      <BrowseBy facets={facets} />
+      <Testimonials items={settings.content.testimonials} />
+      <CtaBand settings={settings} />
+    </>
   );
 }

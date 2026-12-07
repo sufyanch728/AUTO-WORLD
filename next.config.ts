@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  images: {
+    // Cloudinary resizes and converts images; local files are served as-is (SRS 9.2).
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
+  },
   turbopack: {
     rules: {
       "*.css": {
