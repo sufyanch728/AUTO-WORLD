@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Car Dealership Platform
 
-## Getting Started
+Single-dealership showroom and lead-management web app, built to **SRS v1.1**
+(`Car_Dealership_SRS_v1.1.pdf`). Requirement IDs such as `FR-CAT-001` should be referenced in
+issues, commits and tests.
 
-First, run the development server:
+## Stack
+
+Next.js 16 (App Router, Cache Components) · TypeScript (strict) · Tailwind CSS 4 · Zod ·
+MongoDB Atlas + Mongoose · Auth.js v5 · Cloudinary · Vitest · Playwright
+
+> Next.js 16 renamed `middleware.ts` to `proxy.ts`. Proxy is only an early redirect for
+> `/admin`; every admin page and route still checks the session itself (FR-AUTH-004).
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+nvm use            # Node 22.12+
+npm install
+cp .env.example .env.local   # fill in values
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Script                 | What it does                                       |
+| ---------------------- | -------------------------------------------------- |
+| `npm run dev`          | Development server                                 |
+| `npm run build`        | Production build                                   |
+| `npm run lint`         | ESLint (Next.js + TypeScript rules, Prettier-safe) |
+| `npm run typecheck`    | `tsc --noEmit` in strict mode                      |
+| `npm run format`       | Prettier write (with Tailwind class sorting)       |
+| `npm run format:check` | Prettier check (used in CI)                        |
+| `npm test`             | Vitest unit and integration tests                  |
+| `npm run check`        | Lint, typecheck, format check and tests together   |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project layout (SRS 9.3)
 
-## Learn More
+```
+src/
+  app/            routes: (public), admin, api
+  components/     layout, home, cars, forms, admin, ui
+  config/         constants (limits, enums, status transitions) and settings defaults
+  lib/            env, db, auth, cloudinary, rate limit, email, utilities
+  models/         Mongoose schemas            (Phase 3)
+  services/       business logic              (Phase 3+)
+  validations/    Zod schemas                 (Phase 3)
+  types/          shared types (API response contract)
+scripts/          seed, create-admin, deactivate-admin   (Phases 3 and 7)
+tests/            unit, integration, e2e
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Delivery phases (SRS 16)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. **Project foundation - done**
+2. Design system and shell
+3. Data layer and seed
+4. Public homepage
+5. Inventory and vehicle detail
+6. Comparison, favourites and lead forms
+7. Admin authentication
+8. Admin dashboard and inventory
+9. Lead management and settings
+10. QA, hardening and launch
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Environment
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See `.env.example` and SRS section 9.5. `src/lib/env.ts` validates server variables the
+first time they are used and reports missing names without printing values.
