@@ -28,7 +28,7 @@ npm run dev                  # http://localhost:3000
 | `npm run dev`          | Development server                                 |
 | `npm run build`        | Production build                                   |
 | `npm run lint`         | ESLint (Next.js + TypeScript rules, Prettier-safe) |
-| `npm run typecheck`    | `tsc --noEmit` in strict mode                      |
+| `npm run typecheck`    | Route type generation, then `tsc --noEmit`         |
 | `npm run format`       | Prettier write (with Tailwind class sorting)       |
 | `npm run format:check` | Prettier check (used in CI)                        |
 | `npm test`             | Vitest unit and integration tests                  |
@@ -53,7 +53,7 @@ tests/            unit, integration, e2e
 ## Delivery phases (SRS 16)
 
 1. **Project foundation - done**
-2. Design system and shell
+2. **Design system and shell - done**
 3. Data layer and seed
 4. Public homepage
 5. Inventory and vehicle detail

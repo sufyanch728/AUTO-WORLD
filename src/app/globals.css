@@ -34,6 +34,23 @@
   --shadow-glow: 0 0 0 1px rgb(59 156 255 / 0.35), 0 8px 32px -8px rgb(59 156 255 / 0.45);
 }
 
+/* Glass-inspired panel, used sparingly (SRS 2.4). Solid fallback where blur is unsupported. */
+@utility glass {
+  background-color: rgb(15 26 51 / 0.92);
+  border: 1px solid rgb(30 53 102 / 0.7);
+  @supports (backdrop-filter: blur(1px)) {
+    background-color: rgb(15 26 51 / 0.6);
+    backdrop-filter: blur(14px);
+  }
+}
+
+/* Soft electric glow behind hero and page-header bands. */
+@utility bg-hero-glow {
+  background-image:
+    radial-gradient(ellipse at top right, rgb(59 156 255 / 0.18), transparent 55%),
+    radial-gradient(ellipse at bottom left, rgb(20 37 74 / 0.9), transparent 60%);
+}
+
 @layer base {
   html {
     color-scheme: dark;
