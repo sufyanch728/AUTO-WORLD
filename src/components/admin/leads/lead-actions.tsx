@@ -47,13 +47,22 @@ export function LeadActions({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
+  // The version the next request carries: the newest of the loaded page and our own last
+  // successful change, so a second change made before router.refresh() lands isn't refused
+  // as a conflict with ourselves.
+  const [version, setVersion] = useState(updatedAt);
+  const [loadedVersion, setLoadedVersion] = useState(updatedAt);
+  if (updatedAt !== loadedVersion) {
+    setLoadedVersion(updatedAt);
+    setVersion(updatedAt);
+  }
 
   async function send(body: Record<string, unknown>, success: string): Promise<void> {
     setBusy(true);
     setError(null);
-    let result = await adminFetch(endpoint, {
+    let result = await adminFetch<{ updatedAt?: string }>(endpoint, {
       method: "PATCH",
-      body: { ...body, expectedUpdatedAt: updatedAt },
+      body: { ...body, expectedUpdatedAt: version },
     });
     // FR-CRM-009: an overlapping confirmation needs an explicit second confirmation.
     if (!result.ok && result.fields.overlap) {
@@ -69,11 +78,12 @@ export function LeadActions({
       }
       result = await adminFetch(endpoint, {
         method: "PATCH",
-        body: { ...body, confirmOverlap: true, expectedUpdatedAt: updatedAt },
+        body: { ...body, confirmOverlap: true, expectedUpdatedAt: version },
       });
     }
     setBusy(false);
     if (result.ok) {
+      if (result.data.updatedAt) setVersion(result.data.updatedAt);
       toast({ message: success });
       router.refresh();
       return;

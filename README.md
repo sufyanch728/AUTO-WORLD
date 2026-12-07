@@ -7,7 +7,7 @@ issues, commits and tests.
 ## Stack
 
 Next.js 16 (App Router, Cache Components) · TypeScript (strict) · Tailwind CSS 4 · Zod ·
-MongoDB Atlas + Mongoose · Auth.js v5 · Cloudinary · Vitest
+MongoDB Atlas + Mongoose · Auth.js v5 · Cloudinary · Vitest · Playwright
 
 > Next.js 16 renamed `middleware.ts` to `proxy.ts`. Proxy is only an early redirect for
 > `/admin`; every admin page and route still checks the session itself (FR-AUTH-004).
@@ -32,6 +32,7 @@ npm run dev                  # http://localhost:3000
 | `npm run format`           | Prettier write (with Tailwind class sorting)            |
 | `npm run format:check`     | Prettier check (used in CI)                             |
 | `npm test`                 | Vitest unit and integration tests (in-memory Mongo)     |
+| `npm run test:e2e`         | Playwright end-to-end suite (builds and seeds its own)  |
 | `npm run seed`             | Demo cars, settings and leads (`-- --reset` to redo)    |
 | `npm run db:indexes`       | Create the indexes declared in the models (SRS 8.6)     |
 | `npm run db:backup`        | Back up the database to `backups/<timestamp>`           |
@@ -53,7 +54,7 @@ src/
   validations/    Zod schemas (single source of truth for input and settings)
   types/          shared types (API response contract)
 scripts/          seed, db:indexes, db:backup, db:restore, create-admin, deactivate-admin
-tests/            unit and integration (Vitest, in-memory MongoDB)
+tests/            unit and integration (Vitest), e2e (Playwright), all on in-memory MongoDB
 docs/             SRS, administrator guide, operations and launch guide
 ```
 
@@ -194,6 +195,13 @@ docs/             SRS, administrator guide, operations and launch guide
   `GET /api/health` reports database reachability for uptime monitors.
 - `tests/integration/regression.test.ts` runs the SRS 14.3 regression scenarios through the
   real Route Handlers.
+- `npm run test:e2e` runs the Playwright suite (`tests/e2e`) on desktop and phone viewports:
+  browsing and search, the vehicle page, compare, favourites, enquiries, test drives, and
+  the admin journeys (sign-in, vehicle CRUD and status changes, lead processing, settings).
+  It starts an in-memory MongoDB, seeds it, builds and starts the app on port 3200. The
+  first time, run `npx playwright install chromium`, or set `PLAYWRIGHT_CHANNEL=msedge` (or
+  `chrome`) to use an installed browser. `E2E_SKIP_BUILD=1` reuses the last E2E build. CI
+  runs it on every push to `main`.
 - Deployment, backups and restore, monitoring, rollback and the production readiness
   checklist: [docs/operations.md](docs/operations.md). Guide for dealership staff:
   [docs/admin-guide.md](docs/admin-guide.md).

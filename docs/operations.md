@@ -40,6 +40,8 @@ the hosting provider's environment settings, never in the repository.
 
 - `.github/workflows/ci.yml` runs on every pull request and on `main`: lint, typecheck,
   format check, unit and integration tests (in-memory MongoDB) and a production build.
+  On every push to `main` (and on demand) it also runs the Playwright end-to-end suite,
+  which must pass before a production release.
 - Protect `main`: require the CI check and a reviewed pull request.
 - Connect the repository to the host (Vercel recommended) for preview deployments of pull
   requests and production deployments from `main` only.
@@ -123,16 +125,16 @@ staging deployment at it, check the site and admin, then drop the test database.
 
 ## Production readiness checklist (SRS 15.3)
 
-| Item                                                                                                                                                                              | Status                                                       |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Confirm the SRS 17.2 decisions: name and domain, market, timezone, contacts, test-drive policy, email provider, rate-limit store, CAPTCHA, analytics, backup tier, administrators | Owner                                                        |
-| Approve the privacy notice and retention period                                                                                                                                   | Owner                                                        |
-| Configure and test Atlas, Cloudinary, Auth.js, the rate-limit store, email                                                                                                        | Owner, with real credentials                                 |
-| Create the first administrator; test logout, session expiry, password change                                                                                                      | Verified in development; repeat in production                |
-| Upload real, licensed hero and vehicle images with alt text                                                                                                                       | Owner                                                        |
-| Verify sitemap, metadata, robots behaviour and social previews                                                                                                                    | Verified locally; repeat on the production URL               |
-| Test backup restore; configure monitoring and alerts                                                                                                                              | Restore drill passed locally; Atlas and alerts with the host |
-| Run the acceptance suite (SRS 14.1) on staging, including Lighthouse                                                                                                              | On staging, with representative content                      |
+| Item                                                                                                                                                                              | Status                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Confirm the SRS 17.2 decisions: name and domain, market, timezone, contacts, test-drive policy, email provider, rate-limit store, CAPTCHA, analytics, backup tier, administrators | Owner                                                                                          |
+| Approve the privacy notice and retention period                                                                                                                                   | Owner                                                                                          |
+| Configure and test Atlas, Cloudinary, Auth.js, the rate-limit store, email                                                                                                        | Owner, with real credentials                                                                   |
+| Create the first administrator; test logout, session expiry, password change                                                                                                      | Verified in development; repeat in production                                                  |
+| Upload real, licensed hero and vehicle images with alt text                                                                                                                       | Owner                                                                                          |
+| Verify sitemap, metadata, robots behaviour and social previews                                                                                                                    | Verified locally; repeat on the production URL                                                 |
+| Test backup restore; configure monitoring and alerts                                                                                                                              | Restore drill passed locally; Atlas and alerts with the host                                   |
+| Run the acceptance suite (SRS 14.1) on staging, including Lighthouse                                                                                                              | E2E suite passes locally (CI runs it on `main`); repeat on staging with representative content |
 
 ## Phase 10 verification record
 
@@ -164,6 +166,14 @@ Checked on 7 December 2026 against the seeded development database.
   shift 0 on home, inventory and detail; LCP between 0.8 and 5.5 s depending on machine
   load, so these runs are not conclusive. Run Lighthouse on staging; the target is 85 or
   higher on mobile.
+- **End-to-end:** the Playwright suite (`npm run test:e2e`, SRS 14.2) covers the public
+  journeys on desktop and phone viewports and the admin journeys on desktop, against a
+  production build with seed data. It found that the vehicle page's two forms shared
+  input ids, so the test-drive form's name and phone fields had no accessible label,
+  and that after a settings save every vehicle page answered 500 in production: the page
+  read its URL parameters outside a Suspense boundary, which runtime regeneration cannot
+  do with Partial Prefetching. It also found that saving an enquiry note straight after a
+  status change was refused as a conflict, because the second request still carried the
+  version from before the first. All three are fixed.
 - **Not covered here:** real Cloudinary uploads, SMTP delivery and Turnstile need real
-  credentials. A browser end-to-end suite (Playwright, SRS 14.2) is still to be added
-  before the production release.
+  credentials.

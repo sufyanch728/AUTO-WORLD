@@ -1,6 +1,11 @@
+import { useId } from "react";
 import { cn } from "@/lib/cn";
 
-/** Accessible form fields: visible labels, hints and errors tied to inputs (NFR-UX). */
+/**
+ * Accessible form fields: visible labels, hints and errors tied to inputs (NFR-UX).
+ * Ids are unique per field instance, so two forms on one page (the vehicle page has an
+ * enquiry and a test-drive form) never point a label at the other form's input.
+ */
 
 const control =
   "bg-ink-950 border-line text-text placeholder:text-text-subtle/70 w-full rounded-xl border px-4 py-3 text-base transition-colors focus:border-electric-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-electric-400/40 aria-invalid:border-danger disabled:opacity-60";
@@ -13,18 +18,25 @@ type FieldBase = {
   optional?: boolean;
 };
 
+type FieldIds = { id: string; hint: string; error: string };
+
+function useFieldIds(name: string): FieldIds {
+  const id = `f-${name}-${useId().replace(/[^\w-]/g, "")}`;
+  return { id, hint: `${id}-hint`, error: `${id}-error` };
+}
+
 function Wrapper({
   label,
-  name,
+  ids,
   error,
   hint,
   optional,
   children,
-}: FieldBase & { children: React.ReactNode }) {
+}: Omit<FieldBase, "name"> & { ids: FieldIds; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
       <label
-        htmlFor={`f-${name}`}
+        htmlFor={ids.id}
         className="flex items-baseline justify-between gap-2 text-sm font-medium"
       >
         {label}
@@ -32,12 +44,12 @@ function Wrapper({
       </label>
       {children}
       {hint && !error && (
-        <p id={`f-${name}-hint`} className="text-text-subtle text-xs">
+        <p id={ids.hint} className="text-text-subtle text-xs">
           {hint}
         </p>
       )}
       {error && (
-        <p id={`f-${name}-error`} className="text-danger text-sm">
+        <p id={ids.error} className="text-danger text-sm">
           {error}
         </p>
       )}
@@ -45,8 +57,8 @@ function Wrapper({
   );
 }
 
-function describedBy(name: string, error?: string, hint?: React.ReactNode) {
-  return error ? `f-${name}-error` : hint ? `f-${name}-hint` : undefined;
+function describedBy(ids: FieldIds, error?: string, hint?: React.ReactNode) {
+  return error ? ids.error : hint ? ids.hint : undefined;
 }
 
 export function TextField({
@@ -58,13 +70,14 @@ export function TextField({
   className,
   ...props
 }: FieldBase & Omit<React.ComponentProps<"input">, "name">) {
+  const ids = useFieldIds(name);
   return (
-    <Wrapper label={label} name={name} error={error} hint={hint} optional={optional}>
+    <Wrapper label={label} ids={ids} error={error} hint={hint} optional={optional}>
       <input
-        id={`f-${name}`}
+        id={ids.id}
         name={name}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(name, error, hint)}
+        aria-describedby={describedBy(ids, error, hint)}
         className={cn(control, className)}
         {...props}
       />
@@ -81,13 +94,14 @@ export function TextAreaField({
   className,
   ...props
 }: FieldBase & Omit<React.ComponentProps<"textarea">, "name">) {
+  const ids = useFieldIds(name);
   return (
-    <Wrapper label={label} name={name} error={error} hint={hint} optional={optional}>
+    <Wrapper label={label} ids={ids} error={error} hint={hint} optional={optional}>
       <textarea
-        id={`f-${name}`}
+        id={ids.id}
         name={name}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(name, error, hint)}
+        aria-describedby={describedBy(ids, error, hint)}
         className={cn(control, "min-h-32 resize-y", className)}
         {...props}
       />
@@ -105,13 +119,14 @@ export function SelectField({
   children,
   ...props
 }: FieldBase & Omit<React.ComponentProps<"select">, "name">) {
+  const ids = useFieldIds(name);
   return (
-    <Wrapper label={label} name={name} error={error} hint={hint} optional={optional}>
+    <Wrapper label={label} ids={ids} error={error} hint={hint} optional={optional}>
       <select
-        id={`f-${name}`}
+        id={ids.id}
         name={name}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(name, error, hint)}
+        aria-describedby={describedBy(ids, error, hint)}
         className={cn(control, "appearance-none", className)}
         {...props}
       >
@@ -123,17 +138,11 @@ export function SelectField({
 
 /** Hidden from people (and assistive technology); bots that fill every field reveal themselves. */
 export function Honeypot({ name }: { name: string }) {
+  const id = `hp-${name}-${useId().replace(/[^\w-]/g, "")}`;
   return (
     <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
-      <label htmlFor={`hp-${name}`}>Leave this field empty</label>
-      <input
-        id={`hp-${name}`}
-        type="text"
-        name={name}
-        tabIndex={-1}
-        autoComplete="off"
-        defaultValue=""
-      />
+      <label htmlFor={id}>Leave this field empty</label>
+      <input id={id} type="text" name={name} tabIndex={-1} autoComplete="off" defaultValue="" />
     </div>
   );
 }

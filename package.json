@@ -12,6 +12,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "seed": "tsx --conditions=react-server scripts/seed.ts",
     "db:indexes": "tsx --conditions=react-server scripts/sync-indexes.ts",
     "db:backup": "tsx --conditions=react-server scripts/backup.ts",
@@ -34,6 +35,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.7",
     "@types/nodemailer": "^8.0.2",

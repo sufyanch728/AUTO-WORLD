@@ -46,3 +46,8 @@ next-env.d.ts
 
 # database backups (contain personal data)
 /backups
+
+# Playwright
+/test-results
+/playwright-report
+/blob-report

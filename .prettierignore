@@ -5,3 +5,5 @@ next-env.d.ts
 coverage
 AGENTS.md
 /backups
+/test-results
+/playwright-report

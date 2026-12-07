@@ -10,6 +10,7 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonClasses } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { Skeleton } from "@/components/ui/skeleton";
 import { INVENTORY_PATH } from "@/config/inventory";
 import { formatPrice } from "@/lib/format";
 import type { SiteSettings } from "@/lib/site-settings";
@@ -220,5 +221,31 @@ export function CarDetailView({
         </section>
       )}
     </>
+  );
+}
+
+/**
+ * Placeholder with the detail layout's proportions, shown only while a listing that was
+ * not prerendered streams in (no layout shift when it arrives).
+ */
+export function CarDetailSkeleton() {
+  return (
+    <Container className="py-8 sm:py-10" aria-busy="true">
+      <span className="sr-only">Loading vehicle details…</span>
+      <Skeleton className="h-4 w-56" />
+      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] xl:gap-12">
+        <div className="min-w-0 space-y-6">
+          <Skeleton className="rounded-card aspect-4/3 w-full" />
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-9 w-4/5" />
+          <Skeleton className="h-8 w-1/2" />
+          <Skeleton className="h-11 w-full rounded-full" />
+          <Skeleton className="h-11 w-full rounded-full" />
+        </div>
+      </div>
+    </Container>
   );
 }

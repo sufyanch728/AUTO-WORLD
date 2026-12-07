@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { Suspense } from "react";
 import { TrackEvent } from "@/components/analytics/track";
-import { CarDetailView } from "@/components/cars/car-detail-view";
+import { CarDetailSkeleton, CarDetailView } from "@/components/cars/car-detail-view";
 import { publicStatuses } from "@/config/constants";
 import { carHref } from "@/config/inventory";
 import { priceBand } from "@/lib/analytics";
@@ -10,10 +11,14 @@ import { getSiteSettings } from "@/lib/site-settings";
 import { getCarBySlug, getPublicCarSlugs, getRelatedCars } from "@/services/car-detail";
 
 /**
- * Vehicle detail (FR-DETAIL-001 to 009). Every read is cached, so the page prerenders:
- * known slugs at build time, new ones on their first request. notFound() and the 308
- * redirect for an old slug therefore run before the response starts and keep their
- * real HTTP status (FR-DETAIL-007, 008).
+ * Vehicle detail (FR-DETAIL-001 to 009). Every read is cached, so known slugs prerender
+ * at build time and others are upgraded to static pages after their first visit.
+ *
+ * `params` is awaited inside <Suspense>, as Partial Prefetching requires: awaiting it
+ * above the boundary made every runtime regeneration fail (for example after a settings
+ * save expired the cached pages), so all vehicle pages answered 500. The real 404 and
+ * the 308 for an old slug are decided in Proxy before rendering (lib/car-route-guard.ts);
+ * notFound() and permanentRedirect() here only cover a listing that changed in between.
  */
 
 /** Placeholder so the route builds before any car exists; it resolves to a 404. */
@@ -64,7 +69,15 @@ export async function generateMetadata({ params }: PageProps<"/cars/[slug]">): P
   };
 }
 
-export default async function CarDetailPage({ params }: PageProps<"/cars/[slug]">) {
+export default function CarDetailPage({ params }: PageProps<"/cars/[slug]">) {
+  return (
+    <Suspense fallback={<CarDetailSkeleton />}>
+      <CarDetail params={params} />
+    </Suspense>
+  );
+}
+
+async function CarDetail({ params }: Pick<PageProps<"/cars/[slug]">, "params">) {
   const { slug } = await params;
   const { settings, result } = await load(slug);
 
