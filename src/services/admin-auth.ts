@@ -5,6 +5,7 @@ import { hashPassword, needsRehash, verifyPassword } from "@/lib/passwords";
 import { isRateLimited, rateLimit } from "@/lib/rate-limit";
 import { AdminUser } from "@/models";
 import { signInSchema } from "@/validations/admin";
+import { log } from "@/lib/logger";
 
 /**
  * Administrator credential check (FR-AUTH-002, 003, 009, UC-08). Every failure looks the
@@ -52,7 +53,7 @@ export async function verifyAdminCredentials(raw: unknown, ip: string): Promise<
       rateLimit("signin", perIpAndEmail(ip, email), RATE_LIMITS.failedSignIn),
       rateLimit("signin-ip", ip, RATE_LIMITS.failedSignInPerIp),
     ]);
-    console.warn("[auth] sign-in failed"); // no email or IP in logs
+    log.warn("auth.sign_in_failed"); // no email or IP in logs
     return { kind: "invalid" };
   }
 

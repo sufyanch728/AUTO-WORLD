@@ -1,7 +1,12 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 import { TEST_DRIVE_STATUSES } from "@/config/constants";
 import { LEAD_LIMITS } from "@/validations/lead";
-import { carSnapshotSchema, statusChangeSchema } from "./shared";
+import {
+  carSnapshotSchema,
+  indexSubmissionKey,
+  statusChangeSchema,
+  submissionKeyFields,
+} from "./shared";
 
 /** Test-drive request (SRS 8.2, 8.3.2). Pending until an administrator confirms it (BR-006). */
 const testDriveRequestSchema = new Schema(
@@ -23,12 +28,14 @@ const testDriveRequestSchema = new Schema(
     status: { type: String, enum: TEST_DRIVE_STATUSES, default: "Pending", required: true },
     adminNote: { type: String, trim: true, maxlength: LEAD_LIMITS.adminNote },
     statusHistory: { type: [statusChangeSchema(TEST_DRIVE_STATUSES)], default: [] },
+    ...submissionKeyFields,
   },
   { collection: "testDriveRequests", timestamps: true },
 );
 
 testDriveRequestSchema.index({ status: 1, requestedAt: 1 });
 testDriveRequestSchema.index({ carId: 1, status: 1, requestedAt: 1 }); // overlap warning, BR-011
+indexSubmissionKey(testDriveRequestSchema);
 
 export type TestDriveRequestDoc = InferSchemaType<typeof testDriveRequestSchema>;
 

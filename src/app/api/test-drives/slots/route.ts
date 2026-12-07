@@ -5,6 +5,7 @@ import { getSiteSettings } from "@/lib/site-settings";
 import { bookableDates, isDateString, slotsForDate } from "@/lib/test-drive-slots";
 import { isCarAvailableForTestDrive } from "@/services/leads";
 import { objectIdSchema } from "@/validations/common";
+import { log } from "@/lib/logger";
 
 /**
  * GET /api/test-drives/slots?carId=&date= (SRS 7.3, FR-TD-003): the valid slots on a date
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
       : { timezone, dates: bookableDates(policy, timezone, now) };
     return apiOk(requestId, data, { headers: noStore });
   } catch (error) {
-    console.error(`[api/test-drives/slots] ${requestId}:`, (error as Error).message);
+    log.error("api.test_drive_slots_failed", { requestId, error });
     return apiError(requestId, "INTERNAL_ERROR", "Something went wrong. Please try again.");
   }
 }

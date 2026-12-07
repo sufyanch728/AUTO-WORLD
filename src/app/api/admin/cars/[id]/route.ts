@@ -5,6 +5,7 @@ import { requireAdminApi } from "@/lib/admin-session";
 import { cloudinaryImageLookup, destroyImages, getCloudinaryConfig } from "@/lib/cloudinary";
 import { deleteCar, getAdminCar, updateCar, countOpenTestDrives } from "@/services/admin-cars";
 import { adminCarUpdateSchema } from "@/validations/car";
+import { log } from "@/lib/logger";
 
 type Context = RouteContext<"/api/admin/cars/[id]">;
 
@@ -46,7 +47,7 @@ export async function PATCH(request: Request, ctx: Context) {
     const { car, removedImages } = result.value;
     revalidateCars();
     if (removedImages.length) after(() => destroyImages(removedImages, config));
-    console.info("[admin] car updated", { requestId, carId: id });
+    log.info("admin.car_updated", { requestId, carId: id });
     return apiOk(requestId, car);
   } catch (error) {
     return logAdminError("car update", error, requestId);
@@ -68,7 +69,7 @@ export async function DELETE(request: Request, ctx: Context) {
     if (outcome.result === "deleted" && outcome.images.length) {
       after(() => destroyImages(outcome.images));
     }
-    console.info(`[admin] car ${outcome.result}`, { requestId, carId: id });
+    log.info(`admin.car_${outcome.result}`, { requestId, carId: id });
     return apiOk(requestId, { result: outcome.result });
   } catch (error) {
     return logAdminError("car delete", error, requestId);

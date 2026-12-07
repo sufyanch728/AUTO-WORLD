@@ -5,6 +5,7 @@ import { requireAdminApi } from "@/lib/admin-session";
 import { cloudinaryImageLookup, destroyImages, getCloudinaryConfig } from "@/lib/cloudinary";
 import { createCar, listAdminCars } from "@/services/admin-cars";
 import { adminCarListQuerySchema, adminCarSchema } from "@/validations/car";
+import { log } from "@/lib/logger";
 
 /** GET: every listing, including Draft and Archived (FR-ADM-013). POST: a new Draft (FR-ADM-003). */
 
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
       }
       return serviceError(requestId, result);
     }
-    console.info("[admin] car created", { requestId, carId: result.value.id });
+    log.info("admin.car_created", { requestId, carId: result.value.id });
     return apiOk(requestId, result.value, { status: 201 });
   } catch (error) {
     return logAdminError("car create", error, requestId);

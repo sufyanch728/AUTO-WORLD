@@ -1,8 +1,13 @@
 import type { NextConfig } from "next";
+import { contentSecurityPolicy, isIndexingAllowed } from "./src/config/security";
 
-// Baseline security headers (SRS 11.2). The Content-Security-Policy is added in
-// Phase 10 once every third-party origin (Cloudinary, map, CAPTCHA) is known.
+// Security headers for every response (SRS 11.2); the policy itself is in src/config/security.ts.
 const securityHeaders = [
+  {
+    key: "Content-Security-Policy",
+    value: contentSecurityPolicy({ dev: process.env.NODE_ENV === "development" }),
+  },
+  { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
@@ -27,16 +32,12 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
     return [
       { source: "/:path*", headers: securityHeaders },
-      {
-        source: "/admin/:path*",
-        headers: [
-          { key: "X-Frame-Options", value: "DENY" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
-          { key: "X-Robots-Tag", value: "noindex, nofollow" },
-        ],
-      },
+      // Local and staging deployments are never indexed (SRS 15.1); the admin never is.
+      ...(isIndexingAllowed(process.env) ? [] : [{ source: "/:path*", headers: noindex }]),
+      { source: "/admin/:path*", headers: noindex },
     ];
   },
 };

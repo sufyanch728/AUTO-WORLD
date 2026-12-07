@@ -3,6 +3,7 @@ import { apiError, apiOk, getRequestId } from "@/lib/api";
 import { getSiteSettings } from "@/lib/site-settings";
 import { searchInventory } from "@/services/inventory";
 import { parseInventorySearchParams } from "@/validations/inventory";
+import { log } from "@/lib/logger";
 
 /**
  * GET /api/cars (SRS 7.3): public-eligible cars with search, filters, sort and pagination.
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error(`[api/cars] ${requestId}:`, (error as Error).message);
+    log.error("api.cars_failed", { requestId, error });
     return apiError(requestId, "INTERNAL_ERROR", "Something went wrong. Please try again.");
   }
 }

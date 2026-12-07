@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { apiError, apiOk, getRequestId } from "@/lib/api";
 import { getSiteSettings } from "@/lib/site-settings";
 import { getCarBySlug } from "@/services/car-detail";
+import { log } from "@/lib/logger";
 
 /**
  * GET /api/cars/{slug} (SRS 7.3): one public-eligible car. A previous slug answers with a
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/cars/[sl
     }
     return apiError(requestId, "NOT_FOUND", "This vehicle is not available.");
   } catch (error) {
-    console.error(`[api/cars/slug] ${requestId}:`, (error as Error).message);
+    log.error("api.car_detail_failed", { requestId, error });
     return apiError(requestId, "INTERNAL_ERROR", "Something went wrong. Please try again.");
   }
 }

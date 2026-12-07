@@ -3,6 +3,7 @@
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/auth";
 import { ADMIN_LOGIN, safeAdminPath } from "@/lib/session-config";
+import { log } from "@/lib/logger";
 
 /** Sign-in and sign-out (FR-AUTH-001, 006, 009, UC-08). */
 
@@ -31,7 +32,7 @@ export async function signInAction(_prev: SignInState, formData: FormData): Prom
       const code = (error as AuthError & { code?: string }).code;
       return { error: code === "rate_limited" ? TOO_MANY : GENERIC_FAILURE, email };
     }
-    console.error("[auth] sign-in error:", error.type);
+    log.error("auth.sign_in_error", { type: error.type });
     return { error: UNAVAILABLE, email };
   }
   return { error: null, email };

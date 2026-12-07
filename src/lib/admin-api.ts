@@ -6,6 +6,7 @@ import type { ServiceResult } from "@/services/admin-cars";
 import type { LeadResult } from "@/services/admin-leads";
 import { apiError } from "./api";
 import { readJsonBody } from "./request";
+import { log } from "./logger";
 
 /** Shared pieces of the admin Route Handlers (SRS 7.3, 7.4). */
 
@@ -89,7 +90,7 @@ export function revalidateCars(): void {
 }
 
 export function logAdminError(scope: string, error: unknown, requestId: string): Response {
-  console.error(`[admin] ${scope} failed:`, (error as Error).message, { requestId });
+  log.error(`admin.${scope}_failed`, { requestId, error });
   return apiError(requestId, "INTERNAL_ERROR", "Something went wrong. Please try again.");
 }
 

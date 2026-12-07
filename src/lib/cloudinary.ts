@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { UPLOAD_LIMITS } from "@/config/constants";
+import { log } from "./logger";
 
 /**
  * Cloudinary signed uploads (SRS 9.2, FR-ADM-006, BR-016, AC-011). Browsers upload
@@ -165,7 +166,7 @@ export async function destroyImages(
         const response = await fetch(`${adminApi(config)}/image/destroy`, { method: "POST", body });
         if (!response.ok) throw new Error(`responded ${response.status}`);
       } catch (error) {
-        console.error("[cloudinary] delete failed:", (error as Error).message);
+        log.error("cloudinary.delete_failed", { error });
       }
     }),
   );

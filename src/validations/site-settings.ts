@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isAllowedMapEmbed } from "@/config/security";
 import { SITE_DEFAULTS, SOCIAL_NETWORKS } from "@/config/site-defaults";
 import {
   countryCodeSchema,
@@ -171,13 +172,24 @@ export const siteSettingsSchema = z.object({
 export type SiteSettings = z.infer<typeof siteSettingsSchema>;
 
 /** PATCH /api/admin/settings: the full settings, the version loaded (null before the first save). */
-export const settingsUpdateSchema = z.object({
-  settings: siteSettingsSchema,
-  expectedUpdatedAt: z.iso
-    .datetime({ offset: true, message: "Reload the settings and try again" })
-    .nullable(),
-  confirmCurrencyChange: z.boolean().default(false),
-});
+export const settingsUpdateSchema = z
+  .object({
+    settings: siteSettingsSchema,
+    expectedUpdatedAt: z.iso
+      .datetime({ offset: true, message: "Reload the settings and try again" })
+      .nullable(),
+    confirmCurrencyChange: z.boolean().default(false),
+  })
+  .superRefine(({ settings }, ctx) => {
+    // The contact page can only frame map providers the Content-Security-Policy allows.
+    const map = settings.contact.mapEmbedUrl;
+    if (map && !isAllowedMapEmbed(map))
+      ctx.addIssue({
+        code: "custom",
+        path: ["settings", "contact", "mapEmbedUrl"],
+        message: "Use an embed link from Google Maps, OpenStreetMap or Bing Maps",
+      });
+  });
 export type SiteSettingsInput = z.input<typeof siteSettingsSchema>;
 
 /**

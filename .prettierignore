@@ -4,3 +4,4 @@ package-lock.json
 next-env.d.ts
 coverage
 AGENTS.md
+/backups

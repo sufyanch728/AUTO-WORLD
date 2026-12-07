@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
+import { log } from "./logger";
 
 /**
  * Transactional email (SRS 7.2, FR-ENQ-007, FR-TD-006). Optional: without EMAIL_SERVER (an
@@ -43,7 +44,7 @@ export async function sendEmail(message: EmailMessage): Promise<boolean> {
     });
     return true;
   } catch (error) {
-    console.error(`[email] ${message.template} failed:`, (error as Error).message);
+    log.error("email.send_failed", { template: message.template, error });
     return false;
   }
 }

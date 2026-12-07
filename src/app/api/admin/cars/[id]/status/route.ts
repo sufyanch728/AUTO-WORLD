@@ -3,6 +3,7 @@ import { logAdminError, parseAdminBody, revalidateCars, serviceError } from "@/l
 import { requireAdminApi } from "@/lib/admin-session";
 import { changeCarStatus } from "@/services/admin-cars";
 import { carStatusChangeSchema } from "@/validations/car";
+import { log } from "@/lib/logger";
 
 /**
  * Change status along an allowed transition and record it in history (FR-ADM-005, 007,
@@ -22,7 +23,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/cars/
     const result = await changeCarStatus(id, body.data, admin.id);
     if (result.kind !== "ok") return serviceError(requestId, result);
     revalidateCars();
-    console.info("[admin] car status changed", { requestId, carId: id, to: body.data.to });
+    log.info("admin.car_status_changed", { requestId, carId: id, to: body.data.to });
     return apiOk(requestId, result.value);
   } catch (error) {
     return logAdminError("car status", error, requestId);

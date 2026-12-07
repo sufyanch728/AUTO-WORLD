@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { connectToDatabase, isDatabaseConfigured } from "@/lib/db";
 import { SITE_SETTINGS_ID, SiteSettingsModel } from "@/models";
 import { resolveSiteSettings, type SiteSettings } from "@/validations/site-settings";
+import { log } from "./logger";
 
 export type { SiteSettings };
 
@@ -31,7 +32,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     cacheLife("max");
     return resolveSiteSettings(doc);
   } catch (error) {
-    console.error("[site-settings] falling back to defaults:", (error as Error).message);
+    log.error("site_settings.fallback_to_defaults", { error });
     cacheLife("minutes");
     return resolveSiteSettings(undefined);
   }

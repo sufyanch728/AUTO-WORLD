@@ -1,5 +1,6 @@
 import "server-only";
-import { Types } from "mongoose";
+import { createHash } from "node:crypto";
+import { Types, type Model } from "mongoose";
 import { DUPLICATE_SUBMISSION_WINDOW_SECONDS, publicStatuses } from "@/config/constants";
 import { isValidSlot } from "@/lib/test-drive-slots";
 import { Car, Enquiry, TestDriveRequest } from "@/models";
@@ -21,6 +22,34 @@ export type LeadResult =
 
 const duplicateSince = (now: Date) =>
   new Date(now.getTime() - DUPLICATE_SUBMISSION_WINDOW_SECONDS * 1000);
+
+/** Hash of what makes two submissions the same, and the duplicate window they fall in. */
+export function submissionKey(parts: unknown[], now: Date) {
+  return {
+    submissionKey: createHash("sha256").update(JSON.stringify(parts)).digest("base64url"),
+    submissionWindow: Math.floor(now.getTime() / (DUPLICATE_SUBMISSION_WINDOW_SECONDS * 1000)),
+  };
+}
+
+/**
+ * Inserts the lead unless an identical one is being saved at the same moment: the unique
+ * submission-key index refuses the second insert, which then returns the first record.
+ */
+async function insertOnce<T>(
+  model: Model<T>,
+  doc: Record<string, unknown>,
+  key: ReturnType<typeof submissionKey>,
+): Promise<{ id: string; duplicate: boolean }> {
+  try {
+    const created = await new model({ ...doc, ...key }).save();
+    return { id: String(created._id), duplicate: false };
+  } catch (error) {
+    if ((error as { code?: number }).code !== 11000) throw error;
+    const original = await model.findOne(key, { _id: 1 }).lean<{ _id: Types.ObjectId }>();
+    if (!original) throw error;
+    return { id: String(original._id), duplicate: true };
+  }
+}
 
 /** Reads the car as it is right now (never cached) and snapshots its public details. */
 async function currentCar(carId: string) {
@@ -77,19 +106,26 @@ export async function createEnquiry(
   ).lean();
   if (existing) return { kind: "created", id: String(existing._id), duplicate: true, carSnapshot };
 
-  const enquiry = await Enquiry.create({
-    type: input.type,
-    ...(input.carId && { carId: input.carId, carSnapshot }),
-    source: input.source,
-    name: input.name,
-    ...(email && { email }),
-    ...(phone && { phone }),
-    message: input.message,
-    ...(input.consent && { consentAt: now }),
-    status: "New",
-    statusHistory: [{ from: null, to: "New", changedBy: null, changedAt: now }],
-  });
-  return { kind: "created", id: String(enquiry._id), duplicate: false, carSnapshot };
+  const saved = await insertOnce(
+    Enquiry,
+    {
+      type: input.type,
+      ...(input.carId && { carId: input.carId, carSnapshot }),
+      source: input.source,
+      name: input.name,
+      ...(email && { email }),
+      ...(phone && { phone }),
+      message: input.message,
+      ...(input.consent && { consentAt: now }),
+      status: "New",
+      statusHistory: [{ from: null, to: "New", changedBy: null, changedAt: now }],
+    },
+    submissionKey(
+      ["enquiry", input.type, input.carId ?? null, email ?? null, phone ?? null, input.message],
+      now,
+    ),
+  );
+  return { kind: "created", ...saved, carSnapshot };
 }
 
 export async function createTestDriveRequest(
@@ -138,25 +174,26 @@ export async function createTestDriveRequest(
     };
   }
 
-  const request = await TestDriveRequest.create({
-    carId: input.carId,
-    carSnapshot: car.snapshot,
-    name: input.name,
-    phone: input.phone,
-    ...(email && { email }),
-    requestedAt: input.requestedAt,
-    timezone,
-    ...(input.consent && { consentAt: now }),
-    status: "Pending",
-    statusHistory: [{ from: null, to: "Pending", changedBy: null, changedAt: now }],
-  });
-  return {
-    kind: "created",
-    id: String(request._id),
-    duplicate: false,
-    carSnapshot: car.snapshot,
-    timezone,
-  };
+  const saved = await insertOnce(
+    TestDriveRequest,
+    {
+      carId: input.carId,
+      carSnapshot: car.snapshot,
+      name: input.name,
+      phone: input.phone,
+      ...(email && { email }),
+      requestedAt: input.requestedAt,
+      timezone,
+      ...(input.consent && { consentAt: now }),
+      status: "Pending",
+      statusHistory: [{ from: null, to: "Pending", changedBy: null, changedAt: now }],
+    },
+    submissionKey(
+      ["test-drive", input.carId, input.phone, new Date(input.requestedAt).toISOString()],
+      now,
+    ),
+  );
+  return { kind: "created", ...saved, carSnapshot: car.snapshot, timezone };
 }
 
 /** For the slots endpoint: only Available cars offer test drives (FR-TD-001). */

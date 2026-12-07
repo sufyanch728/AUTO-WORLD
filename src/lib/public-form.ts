@@ -12,6 +12,7 @@ import { rateLimit } from "./rate-limit";
 import { clientIp, isSameOrigin, readJsonBody } from "./request";
 import { getSiteSettings } from "./site-settings";
 import { checkSpamSignals, verifyTurnstile } from "./spam";
+import { log } from "./logger";
 
 /**
  * The shared pipeline for public form endpoints (FR-ENQ-003, 008 to 010, FR-TD-009):
@@ -80,7 +81,7 @@ export async function handlePublicSubmission<Input>(request: Request, options: O
   const spam = checkSpamSignals(data, now.getTime());
   if (spam === "honeypot") {
     // Looks like success so automated senders learn nothing; nothing is saved (AC-006).
-    console.info(`[${options.scope}] honeypot submission dropped`, { requestId });
+    log.info(`${options.scope}.honeypot_dropped`, { requestId });
     return apiOk(requestId, { id: fakeId(), status: options.initialStatus }, { status: 201 });
   }
   if (spam === "too_fast") {
@@ -102,7 +103,7 @@ export async function handlePublicSubmission<Input>(request: Request, options: O
 
   const limit = await rateLimit(`form:${options.scope}`, ip, RATE_LIMITS.publicForm);
   if (!limit.ok) {
-    console.warn(`[${options.scope}] rate limited`, { requestId });
+    log.warn(`${options.scope}.rate_limited`, { requestId });
     return fail("RATE_LIMITED", "Too many submissions. Please wait a few minutes and try again.", {
       headers: { "Retry-After": String(limit.retryAfterSeconds) },
     });
@@ -119,14 +120,14 @@ export async function handlePublicSubmission<Input>(request: Request, options: O
     if (!result.duplicate) {
       after(() =>
         options.notify(parsed.data, result, settings).catch((error: unknown) => {
-          console.error(`[${options.scope}] notification failed:`, (error as Error).message);
+          log.error(`${options.scope}.notification_failed`, { requestId, error });
         }),
       );
     }
-    console.info(`[${options.scope}] ${result.duplicate ? "duplicate" : "created"}`, { requestId });
+    log.info(`${options.scope}.${result.duplicate ? "duplicate" : "created"}`, { requestId });
     return apiOk(requestId, { id: result.id, status: options.initialStatus }, { status: 201 });
   } catch (error) {
-    console.error(`[${options.scope}] save failed:`, (error as Error).message, { requestId });
+    log.error(`${options.scope}.save_failed`, { requestId, error });
     return fail("INTERNAL_ERROR", "Something went wrong while sending. Please try again.");
   }
 }

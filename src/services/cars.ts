@@ -4,6 +4,7 @@ import type { PipelineStage } from "mongoose";
 import { publicStatuses, type CarStatus } from "@/config/constants";
 import { connectToDatabase, isDatabaseConfigured } from "@/lib/db";
 import { Car, type CarDoc } from "@/models";
+import { log } from "@/lib/logger";
 
 /**
  * Public car reads (SRS 9.4: public queries return only public-eligible listings).
@@ -107,7 +108,7 @@ export async function readOrFallback<T>(
     cacheLife("hours");
     return result;
   } catch (error) {
-    console.error("[cars] read failed:", (error as Error).message);
+    log.error("cars.read_failed", { error });
     if (rethrow) throw error;
     cacheLife("minutes");
     return fallback;

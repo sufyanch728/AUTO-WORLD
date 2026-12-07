@@ -9,6 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    env: { LOG_LEVEL: "warn" }, // keep test output readable; warnings and errors still show
     include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
   },
 });

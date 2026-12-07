@@ -7,7 +7,7 @@ issues, commits and tests.
 ## Stack
 
 Next.js 16 (App Router, Cache Components) · TypeScript (strict) · Tailwind CSS 4 · Zod ·
-MongoDB Atlas + Mongoose · Auth.js v5 · Cloudinary · Vitest · Playwright
+MongoDB Atlas + Mongoose · Auth.js v5 · Cloudinary · Vitest
 
 > Next.js 16 renamed `middleware.ts` to `proxy.ts`. Proxy is only an early redirect for
 > `/admin`; every admin page and route still checks the session itself (FR-AUTH-004).
@@ -34,6 +34,8 @@ npm run dev                  # http://localhost:3000
 | `npm test`                 | Vitest unit and integration tests (in-memory Mongo)     |
 | `npm run seed`             | Demo cars, settings and leads (`-- --reset` to redo)    |
 | `npm run db:indexes`       | Create the indexes declared in the models (SRS 8.6)     |
+| `npm run db:backup`        | Back up the database to `backups/<timestamp>`           |
+| `npm run db:restore`       | Restore a backup (`-- --from <folder>`, verified)       |
 | `npm run admin:create`     | Create an administrator (`--reset-password` to recover) |
 | `npm run admin:deactivate` | Deactivate an administrator (`--reactivate` to undo)    |
 | `npm run check`            | Lint, typecheck, format check and tests together        |
@@ -50,8 +52,9 @@ src/
   services/       data reads and business logic
   validations/    Zod schemas (single source of truth for input and settings)
   types/          shared types (API response contract)
-scripts/          seed, db:indexes, create-admin, deactivate-admin
-tests/            unit, integration, e2e
+scripts/          seed, db:indexes, db:backup, db:restore, create-admin, deactivate-admin
+tests/            unit and integration (Vitest, in-memory MongoDB)
+docs/             SRS, administrator guide, operations and launch guide
 ```
 
 ## Delivery phases (SRS 16)
@@ -65,7 +68,7 @@ tests/            unit, integration, e2e
 7. **Admin authentication - done**
 8. **Admin dashboard and inventory - done**
 9. **Lead management and settings - done**
-10. QA, hardening and launch
+10. **QA, hardening and launch - done** (see [docs/operations.md](docs/operations.md))
 
 ## Data
 
@@ -180,6 +183,20 @@ tests/            unit, integration, e2e
   the public site shows the change on the next request. Logo and hero images use the same
   signed Cloudinary uploads as vehicle images.
 - Admin dates are shown in the business timezone and locale from settings.
+
+## Security, logging and operations (SRS 11, 13, 15)
+
+- Every response carries a Content-Security-Policy (`src/config/security.ts`), HSTS and
+  anti-framing headers. Local and staging deployments are never indexed; production is
+  indexed when `SITE_INDEXING=on` (or on Vercel production).
+- Server logs are JSON lines with timestamp, level, event and request ID, without personal
+  data (`src/lib/logger.ts`); unexpected errors are caught in `src/instrumentation.ts`.
+  `GET /api/health` reports database reachability for uptime monitors.
+- `tests/integration/regression.test.ts` runs the SRS 14.3 regression scenarios through the
+  real Route Handlers.
+- Deployment, backups and restore, monitoring, rollback and the production readiness
+  checklist: [docs/operations.md](docs/operations.md). Guide for dealership staff:
+  [docs/admin-guide.md](docs/admin-guide.md).
 
 ## Environment
 

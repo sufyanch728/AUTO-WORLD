@@ -6,6 +6,7 @@ import { cloudinaryImageLookup, getCloudinaryConfig } from "@/lib/cloudinary";
 import { SITE_SETTINGS_TAG } from "@/lib/site-settings";
 import { getEditableSettings, saveSettings } from "@/services/admin-settings";
 import { settingsUpdateSchema } from "@/validations/site-settings";
+import { log } from "@/lib/logger";
 
 /** Read or update site settings (SRS 5.12, FR-SET-001 to 007). */
 
@@ -50,7 +51,7 @@ export async function PATCH(request: Request) {
     }
     // Every public page reads settings: expire them at once so the change shows immediately.
     revalidateTag(SITE_SETTINGS_TAG, { expire: 0 });
-    console.info("[admin] settings saved", { requestId, currencyChanged: result.currencyChanged });
+    log.info("admin.settings_saved", { requestId, currencyChanged: result.currencyChanged });
     return apiOk(requestId, result.value);
   } catch (error) {
     return logAdminError("settings save", error, requestId);

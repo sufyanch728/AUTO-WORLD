@@ -14,6 +14,8 @@
     "test:watch": "vitest",
     "seed": "tsx --conditions=react-server scripts/seed.ts",
     "db:indexes": "tsx --conditions=react-server scripts/sync-indexes.ts",
+    "db:backup": "tsx --conditions=react-server scripts/backup.ts",
+    "db:restore": "tsx --conditions=react-server scripts/restore.ts",
     "admin:create": "tsx --conditions=react-server scripts/create-admin.ts",
     "admin:deactivate": "tsx --conditions=react-server scripts/deactivate-admin.ts",
     "check": "npm run lint && npm run typecheck && npm run format:check && npm run test"

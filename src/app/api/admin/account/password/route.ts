@@ -9,6 +9,7 @@ import { isRateLimited, rateLimit } from "@/lib/rate-limit";
 import { readJsonBody } from "@/lib/request";
 import { AdminUser } from "@/models";
 import { passwordChangeSchema } from "@/validations/admin";
+import { log } from "@/lib/logger";
 
 /**
  * POST /api/admin/account/password (SRS 7.3, FR-AUTH-010): change one's own password
@@ -55,9 +56,9 @@ export async function POST(request: Request) {
         },
       },
     );
-    console.info("[auth] password changed", { requestId });
+    log.info("auth.password_changed", { requestId });
   } catch (error) {
-    console.error("[auth] password change failed:", (error as Error).message, { requestId });
+    log.error("auth.password_change_failed", { requestId, error });
     return apiError(requestId, "INTERNAL_ERROR", "Something went wrong. Please try again.");
   }
 

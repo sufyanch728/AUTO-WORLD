@@ -3,6 +3,7 @@ import { leadError, logAdminError, parseAdminBody } from "@/lib/admin-api";
 import { requireAdminApi } from "@/lib/admin-session";
 import { deleteEnquiry, getEnquiry, updateEnquiry } from "@/services/admin-leads";
 import { enquiryUpdateSchema } from "@/validations/admin-leads";
+import { log } from "@/lib/logger";
 
 type Context = RouteContext<"/api/admin/enquiries/[id]">;
 
@@ -33,7 +34,7 @@ export async function PATCH(request: Request, ctx: Context) {
     const result = await updateEnquiry(id, body.data, admin.id);
     if (result.kind !== "ok") return leadError(requestId, result, GONE);
     if (result.value.changedTo) {
-      console.info("[admin] enquiry status changed", { requestId, id, to: result.value.changedTo });
+      log.info("admin.enquiry_status_changed", { requestId, id, to: result.value.changedTo });
     }
     return apiOk(requestId, result.value.enquiry);
   } catch (error) {
@@ -49,7 +50,7 @@ export async function DELETE(request: Request, ctx: Context) {
   const { id } = await ctx.params;
   try {
     if (!(await deleteEnquiry(id))) return apiError(requestId, "NOT_FOUND", GONE);
-    console.info("[admin] enquiry deleted", { requestId, id });
+    log.info("admin.enquiry_deleted", { requestId, id });
     return apiOk(requestId, { deleted: true });
   } catch (error) {
     return logAdminError("enquiry delete", error, requestId);

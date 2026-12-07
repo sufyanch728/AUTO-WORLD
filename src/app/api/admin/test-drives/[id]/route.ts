@@ -6,6 +6,7 @@ import { notifyTestDriveStatus } from "@/lib/lead-notifications";
 import { getSiteSettings } from "@/lib/site-settings";
 import { deleteTestDrive, getTestDrive, updateTestDrive } from "@/services/admin-leads";
 import { testDriveUpdateSchema } from "@/validations/admin-leads";
+import { log } from "@/lib/logger";
 
 type Context = RouteContext<"/api/admin/test-drives/[id]">;
 
@@ -47,7 +48,7 @@ export async function PATCH(request: Request, ctx: Context) {
 
     const { testDrive, changedTo, overlaps } = result.value;
     if (changedTo) {
-      console.info("[admin] test-drive status changed", { requestId, id, to: changedTo });
+      log.info("admin.test_drive_status_changed", { requestId, id, to: changedTo });
       if (testDrive.email && testDrive.car) {
         const notice = {
           name: testDrive.name,
@@ -74,7 +75,7 @@ export async function DELETE(request: Request, ctx: Context) {
   const { id } = await ctx.params;
   try {
     if (!(await deleteTestDrive(id))) return apiError(requestId, "NOT_FOUND", GONE);
-    console.info("[admin] test-drive deleted", { requestId, id });
+    log.info("admin.test_drive_deleted", { requestId, id });
     return apiOk(requestId, { deleted: true });
   } catch (error) {
     return logAdminError("test-drive delete", error, requestId);

@@ -114,11 +114,12 @@ export function CompareToggle({ car, variant = "button" }: { car: CarRef; varian
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      aria-label={label}
       className={buttonClasses("secondary", "md", "w-full")}
     >
       <CompareIcon active={active} />
+      {/* Named by its visible text (WCAG 2.5.3); aria-pressed carries the state. */}
       {active ? "In comparison" : "Compare"}
+      <span className="sr-only"> {car.title}</span>
     </button>
   );
 }
@@ -177,13 +178,13 @@ export function FavouriteToggle({ car, variant = "button" }: { car: CarRef; vari
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      aria-label={label}
       className={buttonClasses("secondary", "md", "w-full")}
     >
       <span className={active ? "text-danger" : undefined}>
         <HeartIcon filled={active} />
       </span>
       {active ? "Saved" : "Save"}
+      <span className="sr-only"> {car.title}</span>
     </button>
   );
 }

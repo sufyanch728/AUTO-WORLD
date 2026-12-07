@@ -1,7 +1,12 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 import { ENQUIRY_STATUSES } from "@/config/constants";
 import { ENQUIRY_SOURCES, ENQUIRY_TYPES, LEAD_LIMITS } from "@/validations/lead";
-import { carSnapshotSchema, statusChangeSchema } from "./shared";
+import {
+  carSnapshotSchema,
+  indexSubmissionKey,
+  statusChangeSchema,
+  submissionKeyFields,
+} from "./shared";
 
 /** Sales lead or contact message (SRS 8.2, 8.3.2). carId is optional for general enquiries. */
 const enquirySchema = new Schema(
@@ -30,6 +35,7 @@ const enquirySchema = new Schema(
     status: { type: String, enum: ENQUIRY_STATUSES, default: "New", required: true },
     adminNote: { type: String, trim: true, maxlength: LEAD_LIMITS.adminNote },
     statusHistory: { type: [statusChangeSchema(ENQUIRY_STATUSES)], default: [] },
+    ...submissionKeyFields,
   },
   { collection: "enquiries", timestamps: true },
 );
@@ -45,6 +51,7 @@ enquirySchema.pre("validate", function () {
 
 enquirySchema.index({ status: 1, createdAt: -1 });
 enquirySchema.index({ carId: 1 }, { sparse: true }); // BR-011 linked-lead check
+indexSubmissionKey(enquirySchema);
 
 export type EnquiryDoc = InferSchemaType<typeof enquirySchema>;
 

@@ -1,5 +1,6 @@
 import "server-only";
 import { SPAM_FIELDS, MIN_COMPLETION_MS } from "@/config/forms";
+import { log } from "./logger";
 
 /**
  * Spam mitigation for public forms (FR-ENQ-008): a honeypot field people never see, a
@@ -41,7 +42,7 @@ export async function verifyTurnstile(token: unknown, ip: string): Promise<boole
     const result = (await response.json()) as { success?: boolean };
     return result.success === true;
   } catch (error) {
-    console.error("[spam] Turnstile verification failed:", (error as Error).message);
+    log.error("spam.turnstile_failed", { error });
     return false;
   }
 }

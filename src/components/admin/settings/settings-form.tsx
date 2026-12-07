@@ -264,7 +264,7 @@ export function SettingsForm({
             type="url"
             value={s.contact.mapEmbedUrl}
             onChange={(e) => update("contact", { mapEmbedUrl: e.target.value })}
-            hint="The https address from the map provider's embed code."
+            hint="The https address from the embed code of Google Maps, OpenStreetMap or Bing Maps."
             error={err("contact.mapEmbedUrl")}
           />
         </div>

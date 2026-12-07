@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { RateLimitCounter } from "@/models";
 import { connectToDatabase, isDatabaseConfigured } from "./db";
+import { log } from "./logger";
 
 /**
  * Rate limiting (BR-015, FR-ENQ-008, NFR-SCALE-001). Fixed windows in a store shared by
@@ -119,7 +120,7 @@ export async function rateLimit(
       retryAfterSeconds: ok ? 0 : resetInSeconds,
     };
   } catch (error) {
-    console.error(`[rate-limit] ${scope}: store unavailable:`, (error as Error).message);
+    log.error("rate_limit.store_unavailable", { scope, error });
     return { ok: true, remaining: rule.limit, retryAfterSeconds: 0 };
   }
 }
@@ -138,7 +139,7 @@ export async function isRateLimited(
   try {
     return (await store(key, rule.windowSeconds, false)) >= rule.limit;
   } catch (error) {
-    console.error(`[rate-limit] ${scope}: store unavailable:`, (error as Error).message);
+    log.error("rate_limit.store_unavailable", { scope, error });
     return false;
   }
 }

@@ -4,7 +4,8 @@ import { EnquiryForm } from "@/components/forms/enquiry-form";
 import { buttonClasses } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { PageHeader } from "@/components/ui/page-header";
-import { mailtoHref, safeExternalUrl, telHref, whatsappHref } from "@/lib/contact";
+import { isAllowedMapEmbed } from "@/config/security";
+import { mailtoHref, telHref, whatsappHref } from "@/lib/contact";
 import { getSiteSettings } from "@/lib/site-settings";
 
 export const metadata: Metadata = { title: "Contact", alternates: { canonical: "/contact" } };
@@ -22,7 +23,8 @@ export default async function ContactPage() {
   );
   const email = mailtoHref(contact.email);
   const address = contact.address.trim();
-  const map = safeExternalUrl(contact.mapEmbedUrl);
+  // Only embeds the Content-Security-Policy allows are framed (SRS 11.2).
+  const map = isAllowedMapEmbed(contact.mapEmbedUrl) ? contact.mapEmbedUrl : null;
   const hasAny = phone || whatsapp || email || address;
 
   return (

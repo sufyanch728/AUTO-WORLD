@@ -43,3 +43,6 @@ next-env.d.ts
 
 # in-memory MongoDB binaries (CI)
 /.cache
+
+# database backups (contain personal data)
+/backups
