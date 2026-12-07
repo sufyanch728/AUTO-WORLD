@@ -22,75 +22,27 @@ export const SOCIAL_LABELS: Record<SocialNetwork, string> = {
   linkedin: "LinkedIn",
 };
 
-export type SiteSettings = {
-  identity: {
-    dealershipName: string;
-    aboutContent: string;
-  };
-  /** All contact fields are optional and hidden when empty (8.3.4). */
-  contact: {
-    phone: string;
-    email: string;
-    address: string;
-    whatsappNumber: string; // international format, e.g. +923001234567
-    mapEmbedUrl: string;
-    socialLinks: Partial<Record<SocialNetwork, string>>;
-  };
-  regional: {
-    currency: string;
-    locale: string;
-    defaultCountry: string;
-    timezone: string;
-    mileageUnit: "km" | "mi";
-  };
-  inventory: {
-    showSoldListings: boolean;
-    featuredLimit: number;
-  };
-  testDrivePolicy: {
-    /** 0 = Sunday ... 6 = Saturday */
-    workingDays: readonly number[];
-    startTime: string;
-    endTime: string;
-    slotMinutes: number;
-    minNoticeHours: number;
-    maxAdvanceDays: number;
-  };
-  leads: {
-    requireConsent: boolean;
-  };
-  hero: {
-    headline: string;
-    text: string;
-    ctaLabel: string;
-  };
-};
-
+/**
+ * The settings shape is defined by the Zod schema in validations/site-settings.ts;
+ * the values below are the defaults it falls back to.
+ */
 export const SITE_DEFAULTS = {
   identity: {
     dealershipName: "Dealership",
-    aboutContent: "",
-  },
-  contact: {
-    phone: "",
-    email: "",
-    address: "",
-    whatsappNumber: "",
-    mapEmbedUrl: "",
-    socialLinks: {},
   },
   regional: {
     currency: "PKR", // pending confirmation
     locale: "en-PK",
     defaultCountry: "PK",
     timezone: "Asia/Karachi", // pending confirmation
-    mileageUnit: "km",
+    mileageUnit: "km" as "km" | "mi",
   },
   inventory: {
     showSoldListings: false,
     featuredLimit: 6,
   },
   testDrivePolicy: {
+    // 0 = Sunday ... 6 = Saturday
     workingDays: [1, 2, 3, 4, 5, 6],
     startTime: "10:00",
     endTime: "18:00",
@@ -101,9 +53,11 @@ export const SITE_DEFAULTS = {
   leads: {
     requireConsent: false,
   },
-  hero: {
-    headline: "Drive the future today",
-    text: "Explore our curated inventory and book a test drive in minutes.",
-    ctaLabel: "Browse cars",
+  content: {
+    hero: {
+      headline: "Drive the future today",
+      text: "Explore our curated inventory and book a test drive in minutes.",
+      ctaLabel: "Browse cars",
+    },
   },
-} as const satisfies SiteSettings;
+} as const;

@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { SITE_DEFAULTS } from "@/config/site-defaults";
+import { getSiteSettings } from "@/lib/site-settings";
 import "./globals.css";
 
 // Self-hosted (no build-time call to Google Fonts).
@@ -13,14 +13,17 @@ const display = localFont({
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: SITE_DEFAULTS.identity.dealershipName,
-    template: `%s | ${SITE_DEFAULTS.identity.dealershipName}`,
-  },
-  description: SITE_DEFAULTS.hero.text,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { identity, content } = await getSiteSettings();
+  return {
+    metadataBase: new URL(siteUrl),
+    title: {
+      default: identity.dealershipName,
+      template: `%s | ${identity.dealershipName}`,
+    },
+    description: content.hero.text,
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#05070d",

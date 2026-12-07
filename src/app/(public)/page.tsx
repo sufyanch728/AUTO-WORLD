@@ -7,7 +7,8 @@ import { getSiteSettings } from "@/lib/site-settings";
  * (FR-HOME-001 to FR-HOME-008) replaces it in Phase 4.
  */
 export default async function Home() {
-  const { hero, identity } = await getSiteSettings();
+  const { content, identity } = await getSiteSettings();
+  const { hero } = content;
 
   return (
     <section className="relative flex flex-1 items-center overflow-hidden">

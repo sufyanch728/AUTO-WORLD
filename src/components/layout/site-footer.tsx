@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PUBLIC_NAV } from "@/config/navigation";
-import { SOCIAL_LABELS, SOCIAL_NETWORKS, type SiteSettings } from "@/config/site-defaults";
+import { SOCIAL_LABELS, SOCIAL_NETWORKS } from "@/config/site-defaults";
+import type { SiteSettings } from "@/validations/site-settings";
 import { Container } from "@/components/ui/container";
 import { mailtoHref, safeExternalUrl, telHref, whatsappHref } from "@/lib/contact";
 import { Brand } from "./brand";

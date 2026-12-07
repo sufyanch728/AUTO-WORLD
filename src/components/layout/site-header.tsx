@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import type { SiteSettings } from "@/config/site-defaults";
+import type { SiteSettings } from "@/validations/site-settings";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { telHref } from "@/lib/contact";
