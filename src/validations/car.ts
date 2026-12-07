@@ -123,33 +123,149 @@ export const carInputSchema = z
 
 export type CarInput = z.output<typeof carInputSchema>;
 
+/** The updatedAt value the administrator last read; a stale value is a conflict (FR-ADM-014). */
+const expectedUpdatedAt = z.iso.datetime({
+  offset: true,
+  message: "Reload the listing and try again",
+});
+
 /** A status change requested by an administrator (FR-ADM-005, FR-ADM-014). */
 export const carStatusChangeSchema = z.object({
   to: z.enum(CAR_STATUSES),
   note: z.string().trim().max(CAR_LIMITS.noteLength).optional(),
-  expectedVersion: z.number().int().min(0),
+  expectedUpdatedAt,
 });
+export type CarStatusChange = z.output<typeof carStatusChangeSchema>;
+
+/**
+ * Admin form input (FR-ADM-003, 004). The form sends every field; null or "" clears an
+ * optional field. Images are references only: their URL, size and format come from
+ * the stored listing or from Cloudinary, never from the browser (BR-016).
+ */
+const text = (max: number) => z.string().trim().max(max, `Use at most ${max} characters`);
+const blankToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
+const clearable = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(blankToNull, schema.nullable().optional());
+
+export const carImageRefSchema = z.object({
+  publicId: trimmed(1, 255),
+  alt: text(CAR_LIMITS.imageAlt).default(""),
+  isPrimary: z.boolean().default(false),
+});
+export type CarImageRef = z.output<typeof carImageRefSchema>;
+
+export const adminCarSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(3, "Enter a title of at least 3 characters")
+      .max(120, "Use at most 120 characters"),
+    slug: clearable(
+      z
+        .string()
+        .trim()
+        .toLowerCase()
+        .refine(isValidSlug, "Use lowercase letters, numbers and hyphens (max 100)"),
+    ),
+    stockNumber: clearable(text(40)),
+    brand: clearable(text(60)),
+    model: clearable(text(60)),
+    year: clearable(
+      z
+        .number("Enter a year")
+        .int("Enter a whole year")
+        .min(CAR_LIMITS.minYear, `Year must be ${CAR_LIMITS.minYear} or later`)
+        .refine((y) => y <= maxModelYear(), { message: "Year is too far in the future" }),
+    ),
+    condition: clearable(z.enum(CONDITIONS)),
+    price: clearable(
+      z.number("Enter a price").int("Enter a whole amount").min(0, "Price cannot be negative"),
+    ),
+    mileage: clearable(
+      z.number("Enter the mileage").int("Enter a whole number").min(0, "Cannot be negative"),
+    ),
+    fuelType: clearable(z.enum(FUEL_TYPES)),
+    transmission: clearable(z.enum(TRANSMISSIONS)),
+    bodyType: clearable(z.enum(BODY_TYPES)),
+    engineCapacityCc: clearable(
+      z
+        .number("Enter the capacity in cc")
+        .int("Enter a whole number")
+        .min(CAR_LIMITS.engineCapacityCc.min, "Must be at least 1 cc")
+        .max(CAR_LIMITS.engineCapacityCc.max, "Must be 10,000 cc or less"),
+    ),
+    engine: clearable(text(80)),
+    drivetrain: clearable(z.enum(DRIVETRAINS)),
+    exteriorColour: clearable(text(40)),
+    seats: clearable(
+      z
+        .number("Enter the number of seats")
+        .int()
+        .min(CAR_LIMITS.seats.min, "At least 1 seat")
+        .max(CAR_LIMITS.seats.max, "At most 15 seats"),
+    ),
+    description: clearable(text(CAR_LIMITS.description)),
+    features: featuresSchema.default([]),
+    images: z
+      .array(carImageRefSchema)
+      .max(UPLOAD_LIMITS.maxImagesPerCar, `At most ${UPLOAD_LIMITS.maxImagesPerCar} images`)
+      .refine((images) => new Set(images.map((i) => i.publicId)).size === images.length, {
+        message: "The same image appears twice",
+      })
+      .default([]),
+    featured: z.boolean().default(false),
+    featuredOrder: clearable(z.number().int().min(0).max(999, "Use 0 to 999")),
+    seo: z
+      .object({
+        metaTitle: clearable(text(CAR_LIMITS.seo.metaTitle)),
+        metaDescription: clearable(text(CAR_LIMITS.seo.metaDescription)),
+      })
+      .default({}),
+  })
+  .superRefine((car, ctx) => {
+    if (car.fuelType === "Electric" && car.engineCapacityCc != null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["engineCapacityCc"],
+        message: "Engine capacity does not apply to electric vehicles",
+      });
+    }
+  });
+export type AdminCarInput = z.output<typeof adminCarSchema>;
+
+export const adminCarUpdateSchema = z.intersection(adminCarSchema, z.object({ expectedUpdatedAt }));
+export type AdminCarUpdate = z.output<typeof adminCarUpdateSchema>;
+
+/** Admin vehicle list (FR-ADM-013): search by title or stock number, filter by status. */
+export const adminCarListQuerySchema = z.object({
+  q: z.string().trim().max(100).catch("").default(""),
+  status: z
+    .enum(["all", ...CAR_STATUSES])
+    .catch("all")
+    .default("all"),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1).default(1),
+});
+export type AdminCarListQuery = z.output<typeof adminCarListQuerySchema>;
 
 export const carIdSchema = objectIdSchema;
 
 export type PublicationIssue = { field: string; message: string };
 
 /** Fields a listing needs before it can be Available, Reserved or Sold (SRS 8.3.1, BR-003). */
-type PublishableFields = Partial<
-  Pick<
-    CarInput,
-    | "brand"
-    | "model"
-    | "year"
-    | "condition"
-    | "price"
-    | "mileage"
-    | "fuelType"
-    | "transmission"
-    | "description"
-  >
-> & {
-  images?: ReadonlyArray<{ url?: string; publicId?: string; isPrimary?: boolean }>;
+type Text = string | null;
+type Num = number | null;
+type PublishableFields = {
+  brand?: Text;
+  model?: Text;
+  year?: Num;
+  condition?: Text;
+  price?: Num;
+  mileage?: Num;
+  fuelType?: Text;
+  transmission?: Text;
+  description?: Text;
+  images?: ReadonlyArray<{ url?: string; publicId?: string; isPrimary?: boolean | null }>;
 };
 
 export function getPublicationIssues(car: PublishableFields): PublicationIssue[] {

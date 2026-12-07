@@ -63,7 +63,7 @@ tests/            unit, integration, e2e
 5. **Inventory and vehicle detail - done**
 6. **Comparison, favourites and lead forms - done**
 7. **Admin authentication - done**
-8. Admin dashboard and inventory
+8. **Admin dashboard and inventory - done**
 9. Lead management and settings
 10. QA, hardening and launch
 
@@ -128,6 +128,33 @@ tests/            unit, integration, e2e
   (and 20 per IP) per 15 minutes; successful sign-ins do not count. Passwords are bcrypt,
   cost 12, 12 to 72 characters.
 - Production needs `AUTH_SECRET`, plus `AUTH_URL` or `AUTH_TRUST_HOST=true` outside Vercel.
+
+## Admin inventory (SRS 5.10)
+
+- `/admin` shows listing counts by status, new enquiries, pending test drives, the 5 latest
+  enquiries and confirmed test drives for the next 7 days (flagged when the car has since
+  left Available).
+- `/admin/cars` lists every listing, Draft and Archived included, with search by title or
+  stock number and status filters. New listings start as Drafts and need only a title.
+- Edits send the `updatedAt` value the page loaded; if someone else saved in between, the
+  save is refused with a conflict (409) instead of overwriting their change. A public
+  listing must keep everything required for publishing.
+- Status changes follow SRS 8.4.1 only (`POST /api/admin/cars/{id}/status`), are recorded
+  in the listing's history and are refused, with a list of what is missing, until the
+  publication fields and a primary image exist. Leaving Available warns about open
+  test-drive requests; they are never cancelled automatically.
+- Delete removes the listing and its images only when no enquiry or test-drive request
+  refers to it; otherwise it archives the listing so those records keep their vehicle details.
+- Changing a slug keeps the old one as a permanent redirect. Every admin change expires the
+  public car cache at once.
+- `/admin/preview/cars/{id}` shows any listing, Draft included, exactly as the public page
+  will (forms disabled). It needs a session and is never indexed.
+- Images upload straight from the browser to Cloudinary with a signature from
+  `POST /api/admin/uploads/signature`; the API secret stays on the server. On save, each new
+  image is looked up through the Cloudinary Admin API, so its URL, size and format come from
+  Cloudinary, and it must be in `CLOUDINARY_UPLOAD_FOLDER` and meet BR-016 (JPEG, PNG, WebP
+  or AVIF, 10 MB, 20 per listing). Removed images are deleted after the save. Without the
+  `CLOUDINARY_*` variables, everything except adding images still works.
 
 ## Environment
 

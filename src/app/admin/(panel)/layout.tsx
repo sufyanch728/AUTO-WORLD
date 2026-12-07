@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AdminNav, NavLinks } from "@/components/admin/admin-nav";
 import { AdminUserMenu } from "@/components/admin/admin-user-menu";
+import { Toaster } from "@/components/ui/toaster";
 
 /**
  * Admin shell. The frame is static; the signed-in user streams in. Access control is not
@@ -38,6 +39,7 @@ export default function PanelLayout({ children }: LayoutProps<"/admin">) {
         </header>
         <main className="flex-1 px-4 py-8 sm:px-8">{children}</main>
       </div>
+      <Toaster />
     </div>
   );
 }

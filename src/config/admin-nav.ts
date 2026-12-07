@@ -1,6 +1,7 @@
 /** Admin navigation. Links are convenience only; every page checks the session itself. */
 export const ADMIN_NAV = [
   { href: "/admin", label: "Dashboard" },
+  { href: "/admin/cars", label: "Vehicles" },
   { href: "/admin/account", label: "Account" },
 ] as const;
 

@@ -36,7 +36,7 @@ export type CarLookup =
   | { kind: "redirect"; slug: string }
   | { kind: "not-found" };
 
-const DETAIL_FIELDS = {
+export const DETAIL_FIELDS = {
   ...SUMMARY_FIELDS,
   engineCapacityCc: 1,
   engine: 1,
@@ -50,7 +50,7 @@ const DETAIL_FIELDS = {
   updatedAt: 1,
 } as const;
 
-type DetailSource = SummarySource &
+export type DetailSource = SummarySource &
   Pick<
     CarDoc,
     | "engineCapacityCc"

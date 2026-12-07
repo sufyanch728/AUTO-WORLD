@@ -1,0 +1,85 @@
+import "server-only";
+import { revalidateTag } from "next/cache";
+import type { z } from "zod";
+import { CARS_TAG } from "@/services/cars";
+import type { ServiceResult } from "@/services/admin-cars";
+import { apiError } from "./api";
+import { readJsonBody } from "./request";
+
+/** Shared pieces of the admin Route Handlers (SRS 7.3, 7.4). */
+
+/** Field errors keyed by field name; SEO fields keep their nested name ("seo.metaTitle"). */
+export function adminFieldErrors(error: z.ZodError): Record<string, string> {
+  const fields: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const [first, second] = issue.path;
+    const key = first === "seo" && second ? `seo.${String(second)}` : String(first ?? "form");
+    fields[key] ??= issue.message;
+  }
+  return fields;
+}
+
+/** Reads and validates a JSON body, or returns the 400 response to send. */
+export async function parseAdminBody<S extends z.ZodType>(
+  request: Request,
+  requestId: string,
+  schema: S,
+  maxBytes = 64 * 1024,
+): Promise<{ data: z.output<S> } | { response: Response }> {
+  const body = await readJsonBody(request, maxBytes);
+  if (!body.ok) {
+    return {
+      response: apiError(
+        requestId,
+        "VALIDATION_ERROR",
+        body.reason === "too_large"
+          ? "The request is too large."
+          : "The request could not be read.",
+      ),
+    };
+  }
+  const parsed = schema.safeParse(body.data);
+  if (!parsed.success) {
+    return {
+      response: apiError(requestId, "VALIDATION_ERROR", "Please check the highlighted fields.", {
+        fields: adminFieldErrors(parsed.error),
+      }),
+    };
+  }
+  return { data: parsed.data };
+}
+
+/** The error response for a service result that is not ok. */
+export function serviceError(
+  requestId: string,
+  result: Exclude<ServiceResult<unknown>, { kind: "ok" }>,
+): Response {
+  switch (result.kind) {
+    case "not-found":
+      return apiError(requestId, "NOT_FOUND", "This listing no longer exists.");
+    case "conflict":
+      return apiError(requestId, "CONFLICT", result.message, { fields: result.fields });
+    case "invalid": {
+      const fields = {
+        ...result.fields,
+        ...(result.issues && { publication: result.issues.map((i) => i.message).join("\n") }),
+      };
+      return apiError(requestId, "VALIDATION_ERROR", result.message, {
+        fields: Object.keys(fields).length ? fields : undefined,
+      });
+    }
+  }
+}
+
+/**
+ * Public pages read cars through the "cars" cache tag. Admin changes expire it at once,
+ * so a car that is sold or unpublished never shows its old state to the next visitor.
+ */
+export function revalidateCars(): void {
+  revalidateTag(CARS_TAG, { expire: 0 });
+}
+
+export function logAdminError(scope: string, error: unknown, requestId: string): Response {
+  console.error(`[admin] ${scope} failed:`, (error as Error).message, { requestId });
+  return apiError(requestId, "INTERNAL_ERROR", "Something went wrong. Please try again.");
+}
