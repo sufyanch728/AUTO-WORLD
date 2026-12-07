@@ -14,13 +14,17 @@
     "test:watch": "vitest",
     "seed": "tsx --conditions=react-server scripts/seed.ts",
     "db:indexes": "tsx --conditions=react-server scripts/sync-indexes.ts",
+    "admin:create": "tsx --conditions=react-server scripts/create-admin.ts",
+    "admin:deactivate": "tsx --conditions=react-server scripts/deactivate-admin.ts",
     "check": "npm run lint && npm run typecheck && npm run format:check && npm run test"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "^5.3.1",
+    "bcryptjs": "^3.0.3",
     "libphonenumber-js": "^1.13.18",
     "mongoose": "^9.13.2",
     "next": "16.5.0",
+    "next-auth": "^5.0.0-beta.32",
     "nodemailer": "^10.6.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -46,5 +50,8 @@
   },
   "engines": {
     "node": ">=22.12"
+  },
+  "overrides": {
+    "nodemailer": "$nodemailer"
   }
 }

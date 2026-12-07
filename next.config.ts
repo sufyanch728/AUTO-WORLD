@@ -33,6 +33,7 @@ const nextConfig: NextConfig = {
         source: "/admin/:path*",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },

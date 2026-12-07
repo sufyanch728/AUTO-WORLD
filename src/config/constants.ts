@@ -10,7 +10,9 @@ export const COMPARE_MAX = 3; // BR-005
 export const RATE_LIMITS = {
   // BR-015
   publicForm: { limit: 5, windowSeconds: 10 * 60 },
-  failedSignIn: { limit: 5, windowSeconds: 15 * 60 },
+  failedSignIn: { limit: 5, windowSeconds: 15 * 60 }, // per IP and email
+  failedSignInPerIp: { limit: 20, windowSeconds: 15 * 60 }, // stops spraying many emails
+  passwordChange: { limit: 5, windowSeconds: 15 * 60 }, // failed current-password checks
 } as const;
 
 export const UPLOAD_LIMITS = {

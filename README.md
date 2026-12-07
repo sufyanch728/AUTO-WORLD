@@ -23,18 +23,20 @@ npm run dev                  # http://localhost:3000
 
 ## Scripts
 
-| Script                 | What it does                                         |
-| ---------------------- | ---------------------------------------------------- |
-| `npm run dev`          | Development server                                   |
-| `npm run build`        | Production build                                     |
-| `npm run lint`         | ESLint (Next.js + TypeScript rules, Prettier-safe)   |
-| `npm run typecheck`    | Route type generation, then `tsc --noEmit`           |
-| `npm run format`       | Prettier write (with Tailwind class sorting)         |
-| `npm run format:check` | Prettier check (used in CI)                          |
-| `npm test`             | Vitest unit and integration tests (in-memory Mongo)  |
-| `npm run seed`         | Demo cars, settings and leads (`-- --reset` to redo) |
-| `npm run db:indexes`   | Create the indexes declared in the models (SRS 8.6)  |
-| `npm run check`        | Lint, typecheck, format check and tests together     |
+| Script                     | What it does                                            |
+| -------------------------- | ------------------------------------------------------- |
+| `npm run dev`              | Development server                                      |
+| `npm run build`            | Production build                                        |
+| `npm run lint`             | ESLint (Next.js + TypeScript rules, Prettier-safe)      |
+| `npm run typecheck`        | Route type generation, then `tsc --noEmit`              |
+| `npm run format`           | Prettier write (with Tailwind class sorting)            |
+| `npm run format:check`     | Prettier check (used in CI)                             |
+| `npm test`                 | Vitest unit and integration tests (in-memory Mongo)     |
+| `npm run seed`             | Demo cars, settings and leads (`-- --reset` to redo)    |
+| `npm run db:indexes`       | Create the indexes declared in the models (SRS 8.6)     |
+| `npm run admin:create`     | Create an administrator (`--reset-password` to recover) |
+| `npm run admin:deactivate` | Deactivate an administrator (`--reactivate` to undo)    |
+| `npm run check`            | Lint, typecheck, format check and tests together        |
 
 ## Project layout (SRS 9.3)
 
@@ -48,7 +50,7 @@ src/
   services/       data reads and business logic
   validations/    Zod schemas (single source of truth for input and settings)
   types/          shared types (API response contract)
-scripts/          seed, db:indexes; create-admin, deactivate-admin (Phase 7)
+scripts/          seed, db:indexes, create-admin, deactivate-admin
 tests/            unit, integration, e2e
 ```
 
@@ -60,7 +62,7 @@ tests/            unit, integration, e2e
 4. **Public homepage - done**
 5. **Inventory and vehicle detail - done**
 6. **Comparison, favourites and lead forms - done**
-7. Admin authentication
+7. **Admin authentication - done**
 8. Admin dashboard and inventory
 9. Lead management and settings
 10. QA, hardening and launch
@@ -109,6 +111,23 @@ tests/            unit, integration, e2e
   shared; listings that stop being public are removed with a notice.
 - Analytics events (SRS 7.5) go to `window.cdAnalytics` if a provider sets it; otherwise
   they are discarded.
+
+## Admin access (SRS 5.9, 11.1)
+
+- Create the first administrator: `npm run admin:create -- --email you@example.com --name "Your Name"`.
+  The password is asked for without echoing (or read from `ADMIN_PASSWORD` in automation),
+  never taken as an argument. There is no public sign-up.
+- Sign in at `/admin/login`. Auth.js (credentials, JWT session in an HttpOnly, SameSite=Lax
+  cookie) issues the session; it lasts `ADMIN_SESSION_MAX_AGE_HOURS` (default 8) from sign-in.
+- `src/lib/admin-session.ts` is the only way admin code reads the session: `requireAdmin()` in
+  pages and server actions, `requireAdminApi()` in Route Handlers (401 without a session, 403
+  for a cross-origin write). Each request re-reads the account, so deactivating an
+  administrator or changing a password ends existing sessions on their next request.
+  `src/proxy.ts` only redirects early when there is no session cookie at all.
+- Sign-in failures show one message whatever the cause and are limited to 5 per IP and email
+  (and 20 per IP) per 15 minutes; successful sign-ins do not count. Passwords are bcrypt,
+  cost 12, 12 to 72 characters.
+- Production needs `AUTH_SECRET`, plus `AUTH_URL` or `AUTH_TRUST_HOST=true` outside Vercel.
 
 ## Environment
 

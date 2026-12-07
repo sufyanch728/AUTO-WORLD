@@ -15,8 +15,8 @@ import { connectToDatabase, isDatabaseConfigured } from "./db";
 export type RateLimitRule = { limit: number; windowSeconds: number };
 export type RateLimitResult = { ok: boolean; remaining: number; retryAfterSeconds: number };
 
-/** Adds one to the window's counter and returns the new count. */
-type Store = (key: string, windowSeconds: number) => Promise<number>;
+/** Returns the window's count, after adding one when `increment` is true. */
+type Store = (key: string, windowSeconds: number, increment?: boolean) => Promise<number>;
 
 function hashId(id: string): string {
   return createHash("sha256").update(id).digest("base64url").slice(0, 32);
@@ -39,11 +39,13 @@ export function windowKey(
 
 const upstashStore =
   (url: string, token: string): Store =>
-  async (key, windowSeconds) => {
-    const commands = [
-      ["INCR", `rl:${key}`],
-      ["EXPIRE", `rl:${key}`, String(windowSeconds), "NX"],
-    ];
+  async (key, windowSeconds, increment = true) => {
+    const commands = increment
+      ? [
+          ["INCR", `rl:${key}`],
+          ["EXPIRE", `rl:${key}`, String(windowSeconds), "NX"],
+        ]
+      : [["GET", `rl:${key}`]];
     const response = await fetch(`${url.replace(/\/+$/, "")}/pipeline`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -52,12 +54,14 @@ const upstashStore =
     });
     if (!response.ok) throw new Error(`rate-limit store responded ${response.status}`);
     const [first] = (await response.json()) as Array<{ result?: number | string | null }>;
+    if (!increment) return Number(first?.result ?? 0) || 0;
     if (typeof first?.result !== "number") throw new Error("rate-limit store returned no count");
     return first.result;
   };
 
-const mongoStore: Store = async (key, windowSeconds) => {
+const mongoStore: Store = async (key, windowSeconds, increment = true) => {
   await connectToDatabase();
+  if (!increment) return (await RateLimitCounter.findById(key, { count: 1 }).lean())?.count ?? 0;
   const update = {
     $inc: { count: 1 },
     // Kept a little past the window so the TTL monitor's delay never resets a live window.
@@ -81,9 +85,10 @@ const mongoStore: Store = async (key, windowSeconds) => {
 
 /** Development without a database: per-process memory (not shared, never used in production). */
 const memory = new Map<string, { count: number; expiresAt: number }>();
-const memoryStore: Store = async (key, windowSeconds) => {
+const memoryStore: Store = async (key, windowSeconds, increment = true) => {
   const now = Date.now();
   for (const [k, v] of memory) if (v.expiresAt <= now) memory.delete(k);
+  if (!increment) return memory.get(key)?.count ?? 0;
   const entry = memory.get(key) ?? { count: 0, expiresAt: now + windowSeconds * 1000 };
   entry.count += 1;
   memory.set(key, entry);
@@ -116,5 +121,24 @@ export async function rateLimit(
   } catch (error) {
     console.error(`[rate-limit] ${scope}: store unavailable:`, (error as Error).message);
     return { ok: true, remaining: rule.limit, retryAfterSeconds: 0 };
+  }
+}
+
+/**
+ * Whether a client is already over a limit, without counting this request. Used where
+ * only failures count (sign-in, FR-AUTH-009): check first, record with rateLimit() on failure.
+ */
+export async function isRateLimited(
+  scope: string,
+  clientId: string,
+  rule: RateLimitRule,
+  store: Store = currentStore(),
+): Promise<boolean> {
+  const { key } = windowKey(scope, clientId, rule.windowSeconds, Date.now());
+  try {
+    return (await store(key, rule.windowSeconds, false)) >= rule.limit;
+  } catch (error) {
+    console.error(`[rate-limit] ${scope}: store unavailable:`, (error as Error).message);
+    return false;
   }
 }

@@ -12,6 +12,8 @@ const adminUserSchema = new Schema(
     role: { type: String, enum: ["Admin"], default: "Admin", required: true },
     isActive: { type: Boolean, default: true },
     lastLoginAt: { type: Date },
+    /** Changing the password ends every session issued before it (FR-AUTH-010). */
+    passwordChangedAt: { type: Date },
   },
   {
     collection: "adminUsers",
