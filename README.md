@@ -45,7 +45,7 @@ src/
   config/         constants (limits, enums, status transitions) and settings defaults
   lib/            env, db, auth, cloudinary, rate limit, email, utilities
   models/         Mongoose schemas and indexes
-  services/       business logic              (Phase 5+)
+  services/       data reads and business logic
   validations/    Zod schemas (single source of truth for input and settings)
   types/          shared types (API response contract)
 scripts/          seed, db:indexes; create-admin, deactivate-admin (Phase 7)
@@ -57,8 +57,8 @@ tests/            unit, integration, e2e
 1. **Project foundation - done**
 2. **Design system and shell - done**
 3. **Data layer and seed - done**
-4. Public homepage
-5. Inventory and vehicle detail
+4. **Public homepage - done**
+5. **Inventory and vehicle detail - done**
 6. Comparison, favourites and lead forms
 7. Admin authentication
 8. Admin dashboard and inventory
@@ -77,6 +77,18 @@ tests/            unit, integration, e2e
 - Production does not build indexes on connect: run `npm run db:indexes` after a schema change.
 - Seed data uses stock numbers `SEED-*` and lead emails `@example.test`; `--reset` removes only
   those. Seed images are local placeholders; real listings use Cloudinary.
+
+## Public API (SRS 7.4)
+
+- `GET /api/cars` takes the same query parameters as `/cars` (`q`, `brand`, `body`, `fuel`,
+  `transmission`, `condition`, `minPrice`, `maxPrice`, `minYear`, `maxYear`, `maxMileage`,
+  `status`, `sort`, `page`, `perPage`) and returns public fields with pagination `meta`.
+- `GET /api/cars/:slug` returns one listing; an old slug answers `308` with `redirectTo`.
+- Every response carries `requestId` and an `x-request-id` header.
+- `src/proxy.ts` gives `/cars/:slug` real status codes before rendering: `308` for an old
+  slug, `404` for an unknown or hidden listing. With Cache Components the page itself can
+  only stream a noindex not-found page or a client-side redirect for slugs it did not
+  prerender. Without a database the proxy steps aside.
 
 ## Environment
 

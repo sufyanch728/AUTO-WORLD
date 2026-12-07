@@ -88,10 +88,15 @@ export function toPublicSummary(doc: SummarySource): PublicCarSummary {
 }
 
 /**
- * Runs a cached database read. Without a database (CI builds) or when it fails, returns
- * the fallback so the page still renders; a failure is cached only briefly.
+ * Runs a database read inside a "use cache" scope. Without a database (CI builds) it
+ * returns the fallback. When the read fails it returns the fallback, cached only briefly,
+ * unless `rethrow` is set (pages where a fallback would be misleading, such as a 404).
  */
-async function readOrFallback<T>(fallback: T, read: () => Promise<T>): Promise<T> {
+export async function readOrFallback<T>(
+  fallback: T,
+  read: () => Promise<T>,
+  { rethrow = false }: { rethrow?: boolean } = {},
+): Promise<T> {
   if (!isDatabaseConfigured()) {
     cacheLife("max");
     return fallback;
@@ -103,10 +108,13 @@ async function readOrFallback<T>(fallback: T, read: () => Promise<T>): Promise<T
     return result;
   } catch (error) {
     console.error("[cars] read failed:", (error as Error).message);
+    if (rethrow) throw error;
     cacheLife("minutes");
     return fallback;
   }
 }
+
+export { SUMMARY_FIELDS, type SummarySource };
 
 /**
  * Featured vehicles (FR-HOME-004): featured, Available or Reserved, ordered by featured

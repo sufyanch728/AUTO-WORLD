@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { Container } from "@/components/ui/container";
 import { PageHeader } from "@/components/ui/page-header";
 
-export const metadata: Metadata = { title: "Privacy notice" };
+export const metadata: Metadata = {
+  title: "Privacy notice",
+  alternates: { canonical: "/privacy" },
+};
 
 /**
  * Privacy notice (FR-UI-007). The dealership supplies the final text before launch

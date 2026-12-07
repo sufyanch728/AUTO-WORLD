@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { getSiteSettings } from "@/lib/site-settings";
 
-export const metadata: Metadata = { title: "About us" };
+export const metadata: Metadata = { title: "About us", alternates: { canonical: "/about" } };
 
 /** About page; content comes from site settings (FR-UI-007). */
 export default async function AboutPage() {

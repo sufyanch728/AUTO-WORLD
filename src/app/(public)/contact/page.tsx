@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { mailtoHref, safeExternalUrl, telHref, whatsappHref } from "@/lib/contact";
 import { getSiteSettings } from "@/lib/site-settings";
 
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = { title: "Contact", alternates: { canonical: "/contact" } };
 
 /**
  * Contact details from site settings (SRS 5.8); empty fields are hidden.

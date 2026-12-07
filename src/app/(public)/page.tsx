@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BrowseBy } from "@/components/home/browse-by";
 import { CtaBand } from "@/components/home/cta-band";
 import { FeaturedCars } from "@/components/home/featured-cars";
@@ -6,6 +7,8 @@ import { Highlights } from "@/components/home/highlights";
 import { Testimonials } from "@/components/home/testimonials";
 import { getSiteSettings } from "@/lib/site-settings";
 import { getFeaturedCars, getInventoryFacets } from "@/services/cars";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /**
  * Home page (FR-HOME-001 to 008). Every listing shown comes from the public car service,
