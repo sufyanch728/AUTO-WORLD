@@ -4,11 +4,13 @@ import { formatMileage, formatPrice } from "@/lib/format";
 import type { PublicCarSummary } from "@/services/cars";
 import type { SiteSettings } from "@/validations/site-settings";
 import { CarImage } from "./car-image";
+import { CardListActions } from "./list-toggles";
 import { StatusBadge } from "./status-badge";
 
 /**
  * Vehicle card (FR-CAT-002): primary image, title, year, price and status badge, plus
- * mileage, fuel type and transmission when present. The whole card is one link.
+ * mileage, fuel type and transmission when present. The whole card is one link; the
+ * favourite and compare toggles sit above it.
  */
 export function CarCard({
   car,
@@ -41,6 +43,7 @@ export function CarCard({
           status={car.status}
           className="bg-ink-950/80 absolute top-3 left-3 backdrop-blur"
         />
+        <CardListActions car={{ id: car.id, slug: car.slug, title: car.title }} />
       </div>
 
       <div className="flex flex-1 flex-col p-5">

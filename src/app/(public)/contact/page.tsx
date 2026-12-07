@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { ButtonLink, buttonClasses } from "@/components/ui/button";
+import { TrackedAnchor } from "@/components/analytics/track";
+import { EnquiryForm } from "@/components/forms/enquiry-form";
+import { buttonClasses } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { mailtoHref, safeExternalUrl, telHref, whatsappHref } from "@/lib/contact";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -9,11 +10,11 @@ import { getSiteSettings } from "@/lib/site-settings";
 export const metadata: Metadata = { title: "Contact", alternates: { canonical: "/contact" } };
 
 /**
- * Contact details from site settings (SRS 5.8); empty fields are hidden.
- * The general enquiry form is added in Phase 6.
+ * Contact details from site settings (SRS 5.8, FR-CON-002); empty fields are hidden.
+ * The general enquiry form is always available (FR-ENQ-001).
  */
 export default async function ContactPage() {
-  const { identity, contact } = await getSiteSettings();
+  const { identity, contact, leads } = await getSiteSettings();
   const phone = telHref(contact.phone);
   const whatsapp = whatsappHref(
     contact.whatsappNumber,
@@ -32,46 +33,63 @@ export default async function ContactPage() {
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Contact" }]}
       />
       <Container className="py-12 sm:py-16">
-        {hasAny ? (
-          <div className="grid gap-8 lg:grid-cols-2">
-            <div className="glass rounded-card space-y-6 p-6 sm:p-8">
-              {phone && (
-                <ContactRow label="Phone">
-                  <a href={phone} className="hover:text-electric-300 tabular-nums">
-                    {contact.phone}
-                  </a>
-                </ContactRow>
-              )}
-              {email && (
-                <ContactRow label="Email">
-                  <a href={email} className="hover:text-electric-300 break-all">
-                    {contact.email}
-                  </a>
-                </ContactRow>
-              )}
-              {address && (
-                <ContactRow label="Address">
-                  <span className="whitespace-pre-line">{address}</span>
-                </ContactRow>
-              )}
-              <div className="flex flex-wrap gap-3 pt-2">
-                {whatsapp && (
-                  <a
-                    href={whatsapp}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={buttonClasses("primary")}
-                  >
-                    Chat on WhatsApp
-                  </a>
-                )}
+        <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr] lg:items-start">
+          <div className="space-y-8">
+            {hasAny ? (
+              <div className="glass rounded-card space-y-6 p-6 sm:p-8">
                 {phone && (
-                  <a href={phone} className={buttonClasses(whatsapp ? "secondary" : "primary")}>
-                    Call now
-                  </a>
+                  <ContactRow label="Phone">
+                    <a href={phone} className="hover:text-electric-300 tabular-nums">
+                      {contact.phone}
+                    </a>
+                  </ContactRow>
                 )}
+                {email && (
+                  <ContactRow label="Email">
+                    <a href={email} className="hover:text-electric-300 break-all">
+                      {contact.email}
+                    </a>
+                  </ContactRow>
+                )}
+                {address && (
+                  <ContactRow label="Address">
+                    <span className="whitespace-pre-line">{address}</span>
+                  </ContactRow>
+                )}
+                <div className="flex flex-wrap gap-3 pt-2">
+                  {whatsapp && (
+                    <TrackedAnchor
+                      event="click_whatsapp"
+                      pageType="contact"
+                      href={whatsapp}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={buttonClasses("primary")}
+                    >
+                      Chat on WhatsApp
+                    </TrackedAnchor>
+                  )}
+                  {phone && (
+                    <TrackedAnchor
+                      event="click_phone"
+                      pageType="contact"
+                      href={phone}
+                      className={buttonClasses(whatsapp ? "secondary" : "primary")}
+                    >
+                      Call now
+                    </TrackedAnchor>
+                  )}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="glass rounded-card p-6 sm:p-8">
+                <h2 className="text-lg font-semibold">Send us a message</h2>
+                <p className="text-text-muted mt-2">
+                  Our phone and address details will be published soon. In the meantime, use the
+                  form and we&apos;ll reply as quickly as we can.
+                </p>
+              </div>
+            )}
             {map && (
               <iframe
                 src={map}
@@ -82,13 +100,23 @@ export default async function ContactPage() {
               />
             )}
           </div>
-        ) : (
-          <EmptyState
-            title="Contact details coming soon"
-            description="Our contact information hasn't been published yet. Please check back shortly."
-            action={<ButtonLink href="/cars">Browse inventory</ButtonLink>}
-          />
-        )}
+
+          <section
+            aria-labelledby="general-enquiry"
+            className="border-line bg-ink-900 rounded-card border p-6 sm:p-8"
+          >
+            <h2 id="general-enquiry" className="text-xl font-semibold">
+              Send an enquiry
+            </h2>
+            <p className="text-text-muted mt-1 mb-6 text-sm">
+              Ask us anything – stock, finance, part exchange or opening times.
+            </p>
+            <EnquiryForm
+              requireConsent={leads.requireConsent}
+              dealershipName={identity.dealershipName}
+            />
+          </section>
+        </div>
       </Container>
     </>
   );

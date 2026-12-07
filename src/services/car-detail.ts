@@ -185,6 +185,29 @@ export async function getRelatedCars(
   );
 }
 
+/**
+ * Public-eligible listings by slug, in the order asked, for Compare and Favourites
+ * (FR-COMP-006, FR-FAV-002). Slugs that are no longer public are simply missing.
+ */
+export async function getPublicCarsBySlugs(
+  slugs: string[],
+  showSoldListings: boolean,
+): Promise<PublicCarDetail[]> {
+  "use cache";
+  cacheTag(CARS_TAG);
+
+  const valid = [...new Set(slugs.filter(isValidSlug))].slice(0, 48);
+  if (valid.length === 0) return [];
+  return readOrFallback([], async () => {
+    const docs = await Car.find(
+      { slug: { $in: valid }, status: { $in: publicStatuses(showSoldListings) } },
+      DETAIL_FIELDS,
+    ).lean<DetailSource[]>();
+    const bySlug = new Map(docs.map((d) => [d.slug, toPublicDetail(d)]));
+    return valid.flatMap((s) => bySlug.get(s) ?? []);
+  });
+}
+
 export type SitemapCar = { slug: string; updatedAt?: string };
 
 /**

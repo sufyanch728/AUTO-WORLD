@@ -1,12 +1,12 @@
+import { TrackedAnchor } from "@/components/analytics/track";
 import { buttonClasses } from "@/components/ui/button";
 import { mailtoHref, telHref, whatsappHref } from "@/lib/contact";
 import type { PublicCarDetail } from "@/services/car-detail";
 import type { SiteSettings } from "@/validations/site-settings";
 
 /**
- * Contact actions on the detail page (FR-DETAIL-005, SRS 5.8). WhatsApp appears only when
- * a number is configured and opens with the car named. The enquiry and test-drive forms
- * are added in Phase 6; only Available cars will offer a test drive.
+ * Direct contact on the detail page (FR-DETAIL-005, FR-CON-001). WhatsApp appears only
+ * when a number is configured and opens with the car named and linked.
  */
 export function ContactActions({
   car,
@@ -33,28 +33,34 @@ export function ContactActions({
   return (
     <div className="flex flex-col gap-3">
       {whatsapp && (
-        <a
+        <TrackedAnchor
+          event="click_whatsapp"
+          pageType="car_detail"
+          carId={car.id}
           href={whatsapp}
           target="_blank"
           rel="noopener noreferrer"
-          className={buttonClasses("primary", "lg", "w-full")}
+          className={buttonClasses("secondary", "md", "w-full")}
         >
           Chat on WhatsApp
-        </a>
+        </TrackedAnchor>
       )}
       <div className="grid grid-cols-2 gap-3">
         {phone && (
-          <a
+          <TrackedAnchor
+            event="click_phone"
+            pageType="car_detail"
+            carId={car.id}
             href={phone}
-            className={buttonClasses(whatsapp ? "secondary" : "primary", "md", "w-full")}
+            className={buttonClasses("secondary", "md", emailHref ? "w-full" : "col-span-2 w-full")}
           >
             Call us
-          </a>
+          </TrackedAnchor>
         )}
         {emailHref && (
           <a
             href={emailHref}
-            className={buttonClasses("secondary", "md", phone ? "w-full" : "col-span-2 w-full")}
+            className={buttonClasses("ghost", "md", phone ? "w-full" : "col-span-2 w-full")}
           >
             Email us
           </a>

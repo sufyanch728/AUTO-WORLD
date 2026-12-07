@@ -59,7 +59,7 @@ tests/            unit, integration, e2e
 3. **Data layer and seed - done**
 4. **Public homepage - done**
 5. **Inventory and vehicle detail - done**
-6. Comparison, favourites and lead forms
+6. **Comparison, favourites and lead forms - done**
 7. Admin authentication
 8. Admin dashboard and inventory
 9. Lead management and settings
@@ -89,6 +89,26 @@ tests/            unit, integration, e2e
   slug, `404` for an unknown or hidden listing. With Cache Components the page itself can
   only stream a noindex not-found page or a client-side redirect for slugs it did not
   prerender. Without a database the proxy steps aside.
+
+## Leads, compare and favourites
+
+- `POST /api/enquiries` and `POST /api/test-drives` share one pipeline (`src/lib/public-form.ts`):
+  same-origin check, 16 KB JSON limit, honeypot field and 3-second minimum completion time,
+  optional Turnstile, Zod validation, rate limit (5 per IP per 10 minutes, BR-015), then the
+  save. Identical submissions within 2 minutes return the original record (FR-ENQ-009).
+- `GET /api/test-drives/slots?carId=&date=` lists valid slots for a date; without `date` it
+  lists bookable dates. Slots come from the test-drive policy in the business timezone
+  (`src/lib/test-drive-slots.ts`), and the submission is checked against the same function.
+- Rate-limit counters live in Upstash Redis when `RATE_LIMIT_STORE_URL`/`_TOKEN` are set,
+  otherwise in the MongoDB `rateLimits` collection (TTL index; run `npm run db:indexes`).
+  Client addresses are hashed. If the store is down, requests are allowed and logged.
+- Email is optional: set `EMAIL_SERVER` (SMTP URL) and `EMAIL_FROM`, plus a notification
+  address in settings. Emails are sent after the response; failures never undo a save.
+- Compare (max 3) and Favourites are stored in `localStorage` as slugs. The pages carry
+  them in the URL (`/compare?cars=a,b`) so the server renders them and comparisons can be
+  shared; listings that stop being public are removed with a notice.
+- Analytics events (SRS 7.5) go to `window.cdAnalytics` if a provider sets it; otherwise
+  they are discarded.
 
 ## Environment
 

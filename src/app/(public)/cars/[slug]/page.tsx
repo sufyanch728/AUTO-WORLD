@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { TrackEvent } from "@/components/analytics/track";
 import { CarCard } from "@/components/cars/car-card";
 import { ContactActions } from "@/components/cars/contact-actions";
 import { Gallery } from "@/components/cars/gallery";
+import { CompareToggle, FavouriteToggle } from "@/components/cars/list-toggles";
 import { SpecList } from "@/components/cars/spec-list";
 import { StatusBadge } from "@/components/cars/status-badge";
+import { EnquiryForm } from "@/components/forms/enquiry-form";
+import { TestDriveForm } from "@/components/forms/test-drive-form";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { buttonClasses } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { publicStatuses } from "@/config/constants";
 import { carHref, INVENTORY_PATH } from "@/config/inventory";
+import { priceBand } from "@/lib/analytics";
 import { formatPrice } from "@/lib/format";
 import { absoluteUrl, carJsonLd, carMetaDescription, carMetaTitle, jsonLdScript } from "@/lib/seo";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -81,9 +87,18 @@ export default async function CarDetailPage({ params }: PageProps<"/cars/[slug]"
   const related = await getRelatedCars(car);
   const pageUrl = absoluteUrl(carHref(car.slug));
   const unavailableForTestDrive = car.status !== "Available";
+  const carRef = { id: car.id, slug: car.slug, title: car.title };
+  const leadProps = {
+    requireConsent: settings.leads.requireConsent,
+    dealershipName: settings.identity.dealershipName,
+  };
 
   return (
     <>
+      <TrackEvent
+        name="view_car"
+        properties={{ carId: car.id, brand: car.brand, priceBand: priceBand(car.price) }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(carJsonLd(car, settings, pageUrl)) }}
@@ -182,9 +197,70 @@ export default async function CarDetailPage({ params }: PageProps<"/cars/[slug]"
                 </div>
               )}
 
+              <div className="flex flex-col gap-3">
+                <a href="#enquire" className={buttonClasses("primary", "lg", "w-full")}>
+                  Send an enquiry
+                </a>
+                {!unavailableForTestDrive && (
+                  <a href="#test-drive" className={buttonClasses("secondary", "lg", "w-full")}>
+                    Request a test drive
+                  </a>
+                )}
+              </div>
+
               <ContactActions car={car} settings={settings} pageUrl={pageUrl} />
+
+              <div className="border-line grid grid-cols-2 gap-3 border-t pt-6">
+                <FavouriteToggle car={carRef} />
+                <CompareToggle car={carRef} />
+              </div>
             </div>
           </aside>
+        </div>
+
+        {/* FR-ENQ-001, FR-TD-001: enquiry for every public car; test drive only when Available. */}
+        <div className="mt-14 grid scroll-mt-24 gap-8 lg:grid-cols-2">
+          <section
+            id="enquire"
+            aria-labelledby="enquire-title"
+            className="border-line bg-ink-900 rounded-card scroll-mt-24 border p-6 sm:p-8"
+          >
+            <h2 id="enquire-title" className="text-xl font-semibold">
+              Ask about this car
+            </h2>
+            <p className="text-text-muted mt-1 mb-6 text-sm">
+              Questions about price, history or finance? Send us a message.
+            </p>
+            <EnquiryForm car={{ id: car.id, title: car.title }} {...leadProps} />
+          </section>
+
+          <section
+            id="test-drive"
+            aria-labelledby="test-drive-title"
+            className="border-line bg-ink-900 rounded-card scroll-mt-24 border p-6 sm:p-8"
+          >
+            <h2 id="test-drive-title" className="text-xl font-semibold">
+              Request a test drive
+            </h2>
+            {unavailableForTestDrive ? (
+              <p className="text-text-muted mt-3 text-sm">
+                Test drives are not available because this car is {car.status.toLowerCase()}. You
+                can still send us an enquiry
+                {car.status === "Sold" ? " or ask about similar vehicles" : ""}.
+              </p>
+            ) : (
+              <>
+                <p className="text-text-muted mt-1 mb-6 text-sm">
+                  Pick a time that suits you and we&apos;ll be in touch to confirm.
+                </p>
+                <TestDriveForm
+                  car={{ id: car.id, title: car.title }}
+                  locale={settings.regional.locale}
+                  {...leadProps}
+                />
+              </>
+            )}
+          </section>
         </div>
       </Container>
 

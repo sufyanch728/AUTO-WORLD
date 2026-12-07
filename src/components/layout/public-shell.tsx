@@ -1,3 +1,4 @@
+import { Toaster } from "@/components/ui/toaster";
 import { getSiteSettings } from "@/lib/site-settings";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
@@ -22,6 +23,7 @@ export async function PublicShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       <SiteFooter settings={settings} />
+      <Toaster />
     </>
   );
 }

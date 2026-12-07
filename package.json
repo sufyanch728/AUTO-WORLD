@@ -21,6 +21,7 @@
     "libphonenumber-js": "^1.13.18",
     "mongoose": "^9.13.2",
     "next": "16.5.0",
+    "nodemailer": "^10.6.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.7",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

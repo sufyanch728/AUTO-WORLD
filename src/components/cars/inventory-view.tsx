@@ -1,3 +1,4 @@
+import { TrackEvent } from "@/components/analytics/track";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CAR_LIMITS } from "@/validations/car";
@@ -12,6 +13,7 @@ import {
   clearFiltersHref,
   parseInventoryQuery,
   queryHref,
+  toInventoryFilters,
 } from "@/validations/inventory";
 import { ActiveFilters } from "./active-filters";
 import { CarCard } from "./car-card";
@@ -50,8 +52,22 @@ export async function InventoryView({
   const to = Math.min(result.page * result.pageSize, result.total);
   const { locale } = settings.regional;
 
+  // SRS 7.5: which filters were used (names only, never values) and how many results.
+  const filtersUsed = Object.entries(toInventoryFilters(query))
+    .filter(
+      ([key, v]) =>
+        !["sort", "page", "pageSize"].includes(key) &&
+        v !== undefined &&
+        (!Array.isArray(v) || v.length > 0),
+    )
+    .map(([key]) => key);
+
   return (
     <InventoryTransition>
+      <TrackEvent
+        name="search_inventory"
+        properties={{ filters: filtersUsed, resultCount: result.total }}
+      />
       <div className="grid gap-8 lg:grid-cols-[17rem_1fr] xl:gap-12">
         <aside className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-2">
           <FilterPanel
