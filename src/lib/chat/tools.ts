@@ -66,6 +66,67 @@ function summarize(car: PublicCarSummary & { colour?: string }, settings: SiteSe
   };
 }
 
+/** Colour words (English and Roman Urdu) mapped to the English word stored in listings. */
+const COLOUR_WORDS: Record<string, string> = {
+  black: "black",
+  kala: "black",
+  kaala: "black",
+  kali: "black",
+  kaali: "black",
+  white: "white",
+  safaid: "white",
+  safed: "white",
+  sufaid: "white",
+  sufed: "white",
+  red: "red",
+  laal: "red",
+  lal: "red",
+  blue: "blue",
+  neela: "blue",
+  nila: "blue",
+  neeli: "blue",
+  grey: "grey",
+  gray: "grey",
+  surmai: "grey",
+  silver: "silver",
+  chandi: "silver",
+  green: "green",
+  hara: "green",
+  sabz: "green",
+  yellow: "yellow",
+  peela: "yellow",
+  pila: "yellow",
+  orange: "orange",
+  narangi: "orange",
+  gold: "gold",
+  sunehra: "gold",
+  brown: "brown",
+  bhoora: "brown",
+  purple: "purple",
+  violet: "violet",
+  jamni: "purple",
+  pearl: "pearl",
+  beige: "beige",
+  khaki: "khaki",
+  sand: "sand",
+};
+
+/** Pulls a colour word out of free-text keywords so it becomes a colour filter. */
+export function splitColour(keywords?: string): { keywords?: string; colour?: string } {
+  if (!keywords) return {};
+  let colour: string | undefined;
+  const rest = keywords
+    .split(/\s+/)
+    .filter((word) => {
+      const hit = COLOUR_WORDS[word.toLowerCase().replace(/[^a-z]/g, "")];
+      if (hit && !colour) colour = hit;
+      return !hit && !/^(colou?r|rang|color)$/i.test(word);
+    })
+    .join(" ")
+    .trim();
+  return { keywords: rest || undefined, colour };
+}
+
 const searchSchema = z.object({
   keywords: z
     .string()
@@ -103,8 +164,12 @@ const searchInventoryTool = defineTool({
     "see what we do have before answering.",
   schema: searchSchema,
   async run(input, { settings }) {
+    const split = splitColour(input.keywords?.trim());
+    const colour = input.colour?.trim()
+      ? (COLOUR_WORDS[input.colour.trim().toLowerCase()] ?? input.colour.trim())
+      : split.colour;
     const query = {
-      q: input.keywords?.trim() || undefined,
+      q: split.keywords,
       brands: [],
       bodyTypes: input.body_type ? [input.body_type] : [],
       fuelTypes: input.fuel_type ? [input.fuel_type] : [],
@@ -121,12 +186,22 @@ const searchInventoryTool = defineTool({
       pageSize: SEARCH_LIMIT,
     } satisfies Parameters<typeof searchInventory>[0];
     const show = settings.inventory.showSoldListings;
-    const colour = input.colour?.trim();
     const result = colour
       ? await searchStockByColour(query, colour, show)
       : await searchInventory(query, show);
+    if (result.total === 0) {
+      return {
+        total: 0,
+        ...(colour && { colour_searched: colour }),
+        note:
+          "Nothing matches exactly. Tell the visitor that, then offer the closest options " +
+          "from what_we_have (for example the cheapest cars or the colours we stock).",
+        what_we_have: await stockSnapshot(settings),
+      };
+    }
     return {
       total: result.total,
+      ...(colour && { colour_searched: colour }),
       cars: result.cars.map((car) => summarize(car, settings)),
       see_all_url: inventoryHref({
         query: query.q,
@@ -145,6 +220,31 @@ const searchInventoryTool = defineTool({
   },
 });
 
+/** The stock overview in the compact shape the model reads (tool result and prompt). */
+export async function stockSnapshot(settings: SiteSettings) {
+  const o = await getStockOverview(settings.inventory.showSoldListings);
+  const price = (n?: number) => (n === undefined ? undefined : formatPrice(n, settings.regional));
+  return {
+    total_cars: o.total,
+    by_status: o.byStatus,
+    price_range: { from: price(o.priceMin), to: price(o.priceMax) },
+    year_range: { from: o.yearMin, to: o.yearMax },
+    brands: o.brands,
+    body_types: o.bodyTypes,
+    fuel_types: o.fuelTypes,
+    transmissions: o.transmissions,
+    colours: o.colours,
+    cheapest_available: o.cheapest.map((c) => ({
+      title: c.title,
+      url: carHref(c.slug),
+      price: price(c.price),
+      year: c.year,
+      colour: c.colour,
+    })),
+    inventory_url: inventoryHref({}),
+  };
+}
+
 const stockOverviewTool = defineTool({
   name: "get_stock_overview",
   description:
@@ -153,29 +253,7 @@ const stockOverviewTool = defineTool({
     "plus the cheapest available cars. Use it for general questions ('what do you have?', " +
     "'which colours?', 'cheapest car?') and whenever a search finds nothing.",
   schema: z.object({}),
-  async run(_input, { settings }) {
-    const o = await getStockOverview(settings.inventory.showSoldListings);
-    const price = (n?: number) => (n === undefined ? undefined : formatPrice(n, settings.regional));
-    return {
-      total_cars: o.total,
-      by_status: o.byStatus,
-      price_range: { from: price(o.priceMin), to: price(o.priceMax) },
-      year_range: { from: o.yearMin, to: o.yearMax },
-      brands: o.brands,
-      body_types: o.bodyTypes,
-      fuel_types: o.fuelTypes,
-      transmissions: o.transmissions,
-      colours: o.colours,
-      cheapest_available: o.cheapest.map((c) => ({
-        title: c.title,
-        url: carHref(c.slug),
-        price: price(c.price),
-        year: c.year,
-        colour: c.colour,
-      })),
-      inventory_url: inventoryHref({}),
-    };
-  },
+  run: (_input, { settings }) => stockSnapshot(settings),
 });
 
 const slugSchema = z.string().trim().min(1).max(200).describe("The car's slug from search results");

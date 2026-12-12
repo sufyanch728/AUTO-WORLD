@@ -2,7 +2,8 @@ import "server-only";
 import { buildSystemPrompt } from "./prompt";
 import { claudeProvider } from "./providers/claude";
 import { geminiProvider } from "./providers/gemini";
-import { CHAT_TOOLS, type ChatContext } from "./tools";
+import { log } from "@/lib/logger";
+import { CHAT_TOOLS, stockSnapshot, type ChatContext } from "./tools";
 import type { ChatMessage, ChatProvider } from "./types";
 
 /**
@@ -30,8 +31,14 @@ const PROVIDERS: Record<ChatProviderName, ChatProvider> = {
 
 export async function replyToChat(messages: ChatMessage[], ctx: ChatContext): Promise<string> {
   const provider = PROVIDERS[chatProviderName()];
+  // The live stock summary goes in the instructions, so the assistant knows what we
+  // carry (colours, brands, prices) even when the model skips a tool call.
+  const stock = await stockSnapshot(ctx.settings).catch((error: unknown) => {
+    log.warn("chat.stock_summary_failed", { requestId: ctx.requestId, error });
+    return undefined;
+  });
   return provider({
-    system: buildSystemPrompt(ctx.settings, ctx.now),
+    system: buildSystemPrompt(ctx.settings, ctx.now, stock && JSON.stringify(stock)),
     messages,
     tools: CHAT_TOOLS,
     ctx,

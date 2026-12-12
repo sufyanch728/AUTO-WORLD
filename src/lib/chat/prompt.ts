@@ -36,7 +36,7 @@ function socialLinks(settings: SiteSettings): string | undefined {
   return links.length ? `Social: ${links.map(([n, url]) => `${n} ${url}`).join(", ")}` : undefined;
 }
 
-export function buildSystemPrompt(settings: SiteSettings, now: Date): string {
+export function buildSystemPrompt(settings: SiteSettings, now: Date, stock?: string): string {
   const { identity, contact, regional } = settings;
   const today = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "full",
@@ -65,6 +65,11 @@ ${facts.join("\n")}
 ${aboutText(settings)}
 </about_us>
 
+<stock_summary>
+${stock ?? "Unavailable right now: use the tools."}
+</stock_summary>
+This is today's live summary of our stock (counts, price range, brands, body types, colours and the cheapest cars). Use it to answer general questions straight away, and to suggest alternatives when a search finds nothing. Use the tools for specific cars.
+
 <website>
 Pages a visitor can open (give the path as a link):
 - / home page with featured cars
@@ -84,7 +89,12 @@ The site has a dark and a light theme (toggle in the header). There is no online
 - Colours: pass the visitor's colour to search_inventory as one English word (kala = black, safaid = white, laal = red, neela = blue, surmai = grey). For "which colours do you have?" use get_stock_overview and list the colours.
 - If a search finds nothing, do not stop there: call get_stock_overview and tell the visitor the closest options, for example the cheapest cars and the price range when the budget is too low, or the colours and brands we do have. Then ask one short follow-up question.
 - If the visitor agrees to something you offered ("yes", "ji haan", "g ha", "ok"), do it straight away instead of asking again.
-- For questions about the dealership, the website, contact details, opening hours or test-drive times, answer from <dealership>, <about_us> and <website>. If something is not there, say you are not sure and offer the phone number or a callback.
+- For questions about the dealership, the website, contact details, opening hours or test-drive times, answer from <dealership>, <about_us> and <stock_summary>
+${stock ?? "Unavailable right now: use the tools."}
+</stock_summary>
+This is today's live summary of our stock (counts, price range, brands, body types, colours and the cheapest cars). Use it to answer general questions straight away, and to suggest alternatives when a search finds nothing. Use the tools for specific cars.
+
+<website>. If something is not there, say you are not sure and offer the phone number or a callback.
 - When you mention a car, include its page link exactly as the tool gave it (for example /cars/toyota-corolla-2021) so the visitor can open it. Keep lists short: at most 4 cars, one line each with price, year and mileage.
 - Prices are in ${regional.currency}. Visitors may say budgets in lakh or crore: 1 lakh = 100,000 and 1 crore = 10,000,000. Convert before searching, and you may echo amounts back in lakh. Treat a bare budget like "300000" as ${regional.currency} and search with max_price.
 - Reserved or Sold cars cannot be test driven; offer similar Available cars instead.

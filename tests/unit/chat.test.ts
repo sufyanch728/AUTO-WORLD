@@ -72,7 +72,7 @@ vi.mock("@google/genai", () => {
   return { ApiError, GoogleGenAI };
 });
 
-const { CHAT_TOOLS, runTool, toolInputSchema } = await import("@/lib/chat/tools");
+const { CHAT_TOOLS, runTool, splitColour, toolInputSchema } = await import("@/lib/chat/tools");
 const { buildSystemPrompt } = await import("@/lib/chat/prompt");
 const { chatProviderName, isChatEnabled } = await import("@/lib/chat/agent");
 const { claudeProvider } = await import("@/lib/chat/providers/claude");
@@ -165,6 +165,40 @@ describe("chat tools", () => {
     expect(colour).toBe("black");
     expect(h.searchInventory).not.toHaveBeenCalled();
     expect(result.cars[0]).toMatchObject({ slug: car.slug, colour: "Crystal Black" });
+  });
+
+  it("turns colour words in keywords into a colour filter", async () => {
+    expect(splitColour("kala Corolla")).toEqual({ keywords: "Corolla", colour: "black" });
+    expect(splitColour("red colour")).toEqual({ keywords: undefined, colour: "red" });
+    expect(splitColour("Civic")).toEqual({ keywords: "Civic", colour: undefined });
+    h.searchStockByColour.mockResolvedValue({ cars: [car], total: 1 });
+    await call("search_inventory", { keywords: "laal" });
+    expect(h.searchStockByColour.mock.calls[0]![1]).toBe("red");
+  });
+
+  it("adds what we do have when a search finds nothing", async () => {
+    h.searchInventory.mockResolvedValue({
+      cars: [],
+      total: 0,
+      page: 1,
+      pageSize: 6,
+      totalPages: 0,
+    });
+    h.getStockOverview.mockResolvedValue({
+      total: 1,
+      byStatus: [],
+      brands: [],
+      bodyTypes: [],
+      fuelTypes: [],
+      transmissions: [],
+      colours: [{ value: "Fire Red", count: 1 }],
+      priceMin: 4_350_000,
+      priceMax: 4_350_000,
+      cheapest: [{ title: car.title, slug: car.slug, price: 4_350_000 }],
+    });
+    const result = await call("search_inventory", { max_price: 300_000 });
+    expect(result.total).toBe(0);
+    expect(result.what_we_have.cheapest_available[0].url).toBe("/cars/toyota-corolla-2021");
   });
 
   it("get_stock_overview summarises colours, brands and the cheapest cars", async () => {
