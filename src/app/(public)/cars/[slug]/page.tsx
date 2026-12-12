@@ -38,6 +38,7 @@ async function load(slug: string) {
 
 export async function generateMetadata({ params }: PageProps<"/cars/[slug]">): Promise<Metadata> {
   const { slug } = await params;
+  if (slug === NO_CARS_YET) return { title: "Vehicle not found" };
   const { settings, result } = await load(slug);
   if (result.kind !== "found") return { title: "Vehicle not found" };
 
@@ -79,6 +80,8 @@ export default function CarDetailPage({ params }: PageProps<"/cars/[slug]">) {
 
 async function CarDetail({ params }: Pick<PageProps<"/cars/[slug]">, "params">) {
   const { slug } = await params;
+  // The build-time placeholder never needs the database, so a build without one still succeeds.
+  if (slug === NO_CARS_YET) notFound();
   const { settings, result } = await load(slug);
 
   if (result.kind === "redirect") permanentRedirect(carHref(result.slug));
