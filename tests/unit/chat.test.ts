@@ -5,6 +5,8 @@ import { resolveSiteSettings } from "@/validations/site-settings";
 
 const h = vi.hoisted(() => ({
   searchInventory: vi.fn(),
+  searchStockByColour: vi.fn(),
+  getStockOverview: vi.fn(),
   getCarBySlug: vi.fn(),
   isCarAvailableForTestDrive: vi.fn(async () => true),
   createEnquiry: vi.fn(),
@@ -22,6 +24,10 @@ vi.mock("next/server", async (importOriginal) => ({
   after: (task: () => unknown) => h.after.push(task),
 }));
 vi.mock("@/services/inventory", () => ({ searchInventory: h.searchInventory }));
+vi.mock("@/services/chat-stock", () => ({
+  searchStockByColour: h.searchStockByColour,
+  getStockOverview: h.getStockOverview,
+}));
 vi.mock("@/services/car-detail", () => ({ getCarBySlug: h.getCarBySlug }));
 vi.mock("@/services/leads", () => ({
   createEnquiry: h.createEnquiry,
@@ -146,6 +152,41 @@ describe("chat tools", () => {
     expect(result.see_all_url).toBe(
       "/cars?q=Corolla&body=Sedan&transmission=Automatic&maxPrice=6000000",
     );
+  });
+
+  it("search_inventory filters by colour through the colour search", async () => {
+    h.searchStockByColour.mockResolvedValue({
+      cars: [{ ...car, colour: "Crystal Black" }],
+      total: 1,
+    });
+    const result = await call("search_inventory", { colour: "black", max_price: 6_000_000 });
+    const [query, colour] = h.searchStockByColour.mock.calls[0]!;
+    expect(query).toMatchObject({ maxPrice: 6_000_000 });
+    expect(colour).toBe("black");
+    expect(h.searchInventory).not.toHaveBeenCalled();
+    expect(result.cars[0]).toMatchObject({ slug: car.slug, colour: "Crystal Black" });
+  });
+
+  it("get_stock_overview summarises colours, brands and the cheapest cars", async () => {
+    h.getStockOverview.mockResolvedValue({
+      total: 2,
+      byStatus: [{ value: "Available", count: 2 }],
+      priceMin: 4_350_000,
+      priceMax: 9_899_000,
+      yearMin: 2020,
+      yearMax: 2024,
+      brands: [{ value: "Toyota", count: 2 }],
+      bodyTypes: [],
+      fuelTypes: [],
+      transmissions: [],
+      colours: [{ value: "Fire Red", count: 1 }],
+      cheapest: [{ title: car.title, slug: car.slug, price: 4_350_000, year: 2024 }],
+    });
+    const result = await call("get_stock_overview", {});
+    expect(result.total_cars).toBe(2);
+    expect(result.colours).toEqual([{ value: "Fire Red", count: 1 }]);
+    expect(result.price_range.from).toMatch(/4,350,000/);
+    expect(result.cheapest_available[0].url).toBe("/cars/toyota-corolla-2021");
   });
 
   it("returns problems to the model as { error } instead of throwing", async () => {

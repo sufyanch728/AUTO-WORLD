@@ -10,6 +10,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { bookableDates, formatSlotTime, isDateString, slotsForDate } from "@/lib/test-drive-slots";
 import { getCarBySlug } from "@/services/car-detail";
 import type { PublicCarSummary } from "@/services/cars";
+import { getStockOverview, searchStockByColour } from "@/services/chat-stock";
 import { searchInventory } from "@/services/inventory";
 import {
   createEnquiry,
@@ -45,7 +46,7 @@ const defineTool = <S extends z.ZodType>(tool: ChatTool<S>) => tool as unknown a
 
 const SEARCH_LIMIT = 6;
 
-function summarize(car: PublicCarSummary, settings: SiteSettings) {
+function summarize(car: PublicCarSummary & { colour?: string }, settings: SiteSettings) {
   const { regional } = settings;
   return {
     title: car.title,
@@ -61,6 +62,7 @@ function summarize(car: PublicCarSummary, settings: SiteSettings) {
     ...(car.fuelType && { fuel: car.fuelType }),
     ...(car.transmission && { transmission: car.transmission }),
     ...(car.bodyType && { body: car.bodyType }),
+    ...(car.colour && { colour: car.colour }),
   };
 }
 
@@ -79,6 +81,12 @@ const searchSchema = z.object({
   transmission: z.enum(TRANSMISSIONS).optional(),
   body_type: z.enum(BODY_TYPES).optional(),
   condition: z.enum(CONDITIONS).optional(),
+  colour: z
+    .string()
+    .trim()
+    .max(30)
+    .optional()
+    .describe("Exterior colour in English, one word, e.g. 'black', 'white', 'red', 'grey'"),
   sort: z
     .enum(Object.keys(INVENTORY_SORTS) as [InventorySort, ...InventorySort[]])
     .optional()
@@ -90,7 +98,9 @@ const searchInventoryTool = defineTool({
   description:
     "Search the dealership's live stock. Returns up to 6 matching cars with price, year, " +
     "mileage and a page link, plus the total and a link to see every match on the website. " +
-    "Call it whenever the customer asks what is available; never guess stock.",
+    "Filters can be combined, including colour. Call it whenever the customer asks what " +
+    "is available; never guess stock. If it returns nothing, call get_stock_overview to " +
+    "see what we do have before answering.",
   schema: searchSchema,
   async run(input, { settings }) {
     const query = {
@@ -110,7 +120,11 @@ const searchInventoryTool = defineTool({
       page: 1,
       pageSize: SEARCH_LIMIT,
     } satisfies Parameters<typeof searchInventory>[0];
-    const result = await searchInventory(query, settings.inventory.showSoldListings);
+    const show = settings.inventory.showSoldListings;
+    const colour = input.colour?.trim();
+    const result = colour
+      ? await searchStockByColour(query, colour, show)
+      : await searchInventory(query, show);
     return {
       total: result.total,
       cars: result.cars.map((car) => summarize(car, settings)),
@@ -127,6 +141,39 @@ const searchInventoryTool = defineTool({
         maxMileage: query.maxMileage,
         sort: query.sort === "newest" ? undefined : query.sort,
       }),
+    };
+  },
+});
+
+const stockOverviewTool = defineTool({
+  name: "get_stock_overview",
+  description:
+    "A summary of our whole stock: how many cars, the price and year range, and which " +
+    "brands, body types, fuel types, transmissions and colours we have (with counts), " +
+    "plus the cheapest available cars. Use it for general questions ('what do you have?', " +
+    "'which colours?', 'cheapest car?') and whenever a search finds nothing.",
+  schema: z.object({}),
+  async run(_input, { settings }) {
+    const o = await getStockOverview(settings.inventory.showSoldListings);
+    const price = (n?: number) => (n === undefined ? undefined : formatPrice(n, settings.regional));
+    return {
+      total_cars: o.total,
+      by_status: o.byStatus,
+      price_range: { from: price(o.priceMin), to: price(o.priceMax) },
+      year_range: { from: o.yearMin, to: o.yearMax },
+      brands: o.brands,
+      body_types: o.bodyTypes,
+      fuel_types: o.fuelTypes,
+      transmissions: o.transmissions,
+      colours: o.colours,
+      cheapest_available: o.cheapest.map((c) => ({
+        title: c.title,
+        url: carHref(c.slug),
+        price: price(c.price),
+        year: c.year,
+        colour: c.colour,
+      })),
+      inventory_url: inventoryHref({}),
     };
   },
 });
@@ -315,6 +362,7 @@ const saveLeadTool = defineTool({
 
 export const CHAT_TOOLS: ChatTool[] = [
   searchInventoryTool,
+  stockOverviewTool,
   getCarDetailsTool,
   getSlotsTool,
   saveLeadTool,
