@@ -53,51 +53,14 @@ export function CarDetailView({
           ]}
         />
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] xl:gap-12">
-          <div className="min-w-0 space-y-10">
+        {/* On phones the summary (title, price, actions) follows the photos straight away;
+            from lg it is a sticky column beside the gallery and the details. */}
+        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-y-10 xl:gap-x-12">
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
             <Gallery images={car.images} title={car.title} />
-
-            {car.description && (
-              <section aria-labelledby="about-car">
-                <h2 id="about-car" className="text-xl font-semibold">
-                  About this car
-                </h2>
-                {/* Plain text, shown exactly as entered; HTML is never rendered (SRS 8.3.1). */}
-                <p className="text-text-muted mt-3 leading-relaxed whitespace-pre-line">
-                  {car.description}
-                </p>
-              </section>
-            )}
-
-            <section aria-labelledby="specs">
-              <h2 id="specs" className="text-xl font-semibold">
-                Specifications
-              </h2>
-              <div className="mt-4">
-                <SpecList car={car} regional={settings.regional} />
-              </div>
-            </section>
-
-            {car.features.length > 0 && (
-              <section aria-labelledby="features">
-                <h2 id="features" className="text-xl font-semibold">
-                  Features
-                </h2>
-                <ul className="mt-4 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
-                  {car.features.map((f) => (
-                    <li key={f} className="text-text-muted flex items-start gap-2.5">
-                      <span aria-hidden className="text-electric-400 mt-0.5">
-                        ✓
-                      </span>
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
           </div>
 
-          <aside className="lg:sticky lg:top-24 lg:self-start">
+          <aside className="lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
             <div className="border-line bg-ink-900 rounded-card space-y-6 border p-6">
               <div>
                 <StatusBadge status={car.status} />
@@ -158,6 +121,47 @@ export function CarDetailView({
               </div>
             </div>
           </aside>
+
+          <div className="min-w-0 space-y-10 lg:col-start-1 lg:row-start-2">
+            {car.description && (
+              <section aria-labelledby="about-car">
+                <h2 id="about-car" className="text-xl font-semibold">
+                  About this car
+                </h2>
+                {/* Plain text, shown exactly as entered; HTML is never rendered (SRS 8.3.1). */}
+                <p className="text-text-muted mt-3 leading-relaxed whitespace-pre-line">
+                  {car.description}
+                </p>
+              </section>
+            )}
+
+            <section aria-labelledby="specs">
+              <h2 id="specs" className="text-xl font-semibold">
+                Specifications
+              </h2>
+              <div className="mt-4">
+                <SpecList car={car} regional={settings.regional} />
+              </div>
+            </section>
+
+            {car.features.length > 0 && (
+              <section aria-labelledby="features">
+                <h2 id="features" className="text-xl font-semibold">
+                  Features
+                </h2>
+                <ul className="mt-4 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                  {car.features.map((f) => (
+                    <li key={f} className="text-text-muted flex items-start gap-2.5">
+                      <span aria-hidden className="text-electric-400 mt-0.5">
+                        ✓
+                      </span>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
         </div>
 
         {/* FR-ENQ-001, FR-TD-001: enquiry for every public car; test drive only when Available. */}
