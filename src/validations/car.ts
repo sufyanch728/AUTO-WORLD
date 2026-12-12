@@ -10,7 +10,7 @@ import {
   type CarStatus,
 } from "@/config/constants";
 import { isValidSlug } from "@/lib/slug";
-import { httpsUrlSchema, objectIdSchema, trimmed } from "./common";
+import { imageUrlSchema, objectIdSchema, trimmed } from "./common";
 
 /** Vehicle field rules (SRS 8.3.1). */
 
@@ -32,7 +32,7 @@ const nonNegativeInt = z.number().int().min(0);
 
 export const carImageSchema = z.object({
   publicId: trimmed(1, 255),
-  url: httpsUrlSchema,
+  url: imageUrlSchema,
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   format: z.string().trim().toLowerCase().max(10).optional(),

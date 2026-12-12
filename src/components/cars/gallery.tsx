@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { AppImage } from "@/components/ui/app-image";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { PublicCarImage } from "@/services/cars";
@@ -64,6 +64,7 @@ export function Gallery({ images, title }: { images: PublicCarImage[]; title: st
           aspect="16/9"
           sizes="(min-width: 1024px) 60vw, 100vw"
           eager={index === 0}
+          highPriority={index === 0}
         />
         {count > 1 && (
           <>
@@ -95,7 +96,7 @@ export function Gallery({ images, title }: { images: PublicCarImage[]; title: st
                     : "border-transparent opacity-70 hover:opacity-100",
                 )}
               >
-                <Image src={img.url} alt="" fill sizes="112px" className="object-cover" />
+                <AppImage src={img.url} alt="" fill sizes="112px" className="object-cover" />
               </button>
             </li>
           ))}

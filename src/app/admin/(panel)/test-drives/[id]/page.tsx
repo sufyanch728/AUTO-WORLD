@@ -114,6 +114,7 @@ async function TestDrive({ params }: { params: PageProps<"/admin/test-drives/[id
             <p className="text-text-subtle mt-1 text-xs">
               {drive.timezone} · {drive.slotMinutes}-minute slot · requested{" "}
               {formatDateTime(drive.createdAt, settings.regional)}
+              {drive.source === "chatbot" ? " via the chat assistant" : ""}
               {drive.consentAt ? " · consent given" : ""}
             </p>
             {/* FR-CRM-008: a Pending request is never presented as an appointment. */}

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { AppImage } from "@/components/ui/app-image";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 
@@ -16,6 +16,7 @@ export function CarImage({
   aspect = "4/3",
   sizes,
   eager = false,
+  highPriority = false,
   className,
 }: {
   src: string | null | undefined;
@@ -23,6 +24,8 @@ export function CarImage({
   aspect?: "4/3" | "16/9";
   sizes: string;
   eager?: boolean;
+  /** Fetch before other images: the likely Largest Contentful Paint element. */
+  highPriority?: boolean;
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
@@ -36,12 +39,13 @@ export function CarImage({
         className,
       )}
     >
-      <Image
+      <AppImage
         src={showPlaceholder ? CAR_IMAGE_PLACEHOLDER : src}
         alt={showPlaceholder ? "" : alt}
         fill
         sizes={sizes}
         loading={eager ? "eager" : "lazy"}
+        fetchPriority={highPriority ? "high" : undefined}
         onError={() => setFailed(true)}
         className="object-cover"
       />

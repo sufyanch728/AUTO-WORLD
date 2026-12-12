@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { carHref, inventoryHref } from "@/config/inventory";
 import { formatMileage, formatPrice } from "@/lib/format";
-import imageLoader, { cloudinaryUrl } from "@/lib/image-loader";
+import cloudinaryLoader, { cloudinaryUrl, isCloudinaryImage } from "@/lib/image-loader";
 
 describe("formatting (FR-SET-002)", () => {
   it("formats whole prices in the site currency and locale", () => {
@@ -42,11 +42,12 @@ describe("image loader (SRS 9.2)", () => {
     expect(cloudinaryUrl(src, 640)).toBe(
       "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_640,c_limit/v1712/cars/corolla.jpg",
     );
-    expect(imageLoader({ src, width: 320, quality: 75 })).toContain("q_75,w_320");
+    expect(cloudinaryLoader({ src, width: 320, quality: 75 })).toContain("q_75,w_320");
+    expect(isCloudinaryImage(src)).toBe(true);
   });
 
-  it("leaves other sources alone apart from a width hint", () => {
+  it("leaves other sources to the built-in optimizer", () => {
     expect(cloudinaryUrl("https://example.com/a.jpg", 640)).toBeNull();
-    expect(imageLoader({ src: "/images/hero.jpg", width: 1080 })).toBe("/images/hero.jpg?w=1080");
+    expect(isCloudinaryImage("/uploads/cars/a.jpg")).toBe(false);
   });
 });

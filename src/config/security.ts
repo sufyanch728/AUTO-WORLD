@@ -45,6 +45,8 @@ export function contentSecurityPolicy({ dev }: { dev: boolean }): string {
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "blob:", "data:", CLOUDINARY_IMAGES],
     "font-src": ["'self'"],
+    // Hero background video: an upload (this site or Cloudinary) or an https link.
+    "media-src": ["'self'", "https:"],
     "connect-src": ["'self'", CLOUDINARY_UPLOADS, TURNSTILE],
     "frame-src": [TURNSTILE, ...MAP_EMBED_SOURCES],
     "object-src": ["'none'"],

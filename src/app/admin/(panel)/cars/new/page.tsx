@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AdminPageHeader, AdminPageSkeleton } from "@/components/admin/admin-page";
 import { CarEditor } from "@/components/admin/cars/car-editor";
 import { requireAdmin } from "@/lib/admin-session";
-import { getCloudinaryConfig } from "@/lib/cloudinary";
+import { getUploadBackend } from "@/lib/uploads";
 import { getSiteSettings } from "@/lib/site-settings";
 
 export const metadata: Metadata = { title: "Add vehicle" };
@@ -29,7 +29,7 @@ async function NewCar() {
       <CarEditor
         car={null}
         regional={settings.regional}
-        uploadsEnabled={getCloudinaryConfig() !== null}
+        uploadsEnabled={getUploadBackend() !== null}
       />
     </>
   );

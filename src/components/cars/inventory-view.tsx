@@ -16,7 +16,7 @@ import {
   toInventoryFilters,
 } from "@/validations/inventory";
 import { ActiveFilters } from "./active-filters";
-import { CarCard } from "./car-card";
+import { CARD_SIZES, CarCard } from "./car-card";
 import { FilterPanel } from "./filter-panel";
 import { InventoryTransition, PendingResults } from "./inventory-transition";
 import { Pagination } from "./pagination";
@@ -119,7 +119,13 @@ export async function InventoryView({
                 {result.cars.map((car, i) => (
                   <li key={car.id} className="grid">
                     {/* The first row is above the fold on most screens. */}
-                    <CarCard car={car} regional={settings.regional} eager={i < 3} />
+                    <CarCard
+                      car={car}
+                      regional={settings.regional}
+                      eager={i < 3}
+                      highPriority={i === 0}
+                      sizes={CARD_SIZES.besideSidebar}
+                    />
                   </li>
                 ))}
               </ul>

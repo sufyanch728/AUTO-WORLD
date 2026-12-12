@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentAdmin } from "@/lib/admin-session";
 import { safeAdminPath } from "@/lib/session-config";
@@ -20,6 +21,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/admin/logi
   return (
     <main className="relative flex flex-1 items-center justify-center px-4 py-16">
       <div aria-hidden className="bg-hero-glow pointer-events-none absolute inset-0 opacity-60" />
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
       <div className="border-line bg-ink-900/90 rounded-card relative w-full max-w-md border p-8 shadow-2xl backdrop-blur">
         <p className="text-electric-300 text-xs font-semibold tracking-[0.25em] uppercase">
           {identity.dealershipName}

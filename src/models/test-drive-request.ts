@@ -1,6 +1,6 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 import { TEST_DRIVE_STATUSES } from "@/config/constants";
-import { LEAD_LIMITS } from "@/validations/lead";
+import { LEAD_LIMITS, TEST_DRIVE_SOURCES } from "@/validations/lead";
 import {
   carSnapshotSchema,
   indexSubmissionKey,
@@ -25,6 +25,7 @@ const testDriveRequestSchema = new Schema(
     requestedAt: { type: Date, required: true }, // slot start, UTC
     timezone: { type: String, required: true }, // IANA business timezone used for validation
     consentAt: { type: Date },
+    source: { type: String, enum: TEST_DRIVE_SOURCES },
     status: { type: String, enum: TEST_DRIVE_STATUSES, default: "Pending", required: true },
     adminNote: { type: String, trim: true, maxlength: LEAD_LIMITS.adminNote },
     statusHistory: { type: [statusChangeSchema(TEST_DRIVE_STATUSES)], default: [] },

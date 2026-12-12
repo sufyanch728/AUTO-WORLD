@@ -13,6 +13,8 @@ export const RATE_LIMITS = {
   failedSignIn: { limit: 5, windowSeconds: 15 * 60 }, // per IP and email
   failedSignInPerIp: { limit: 20, windowSeconds: 15 * 60 }, // stops spraying many emails
   passwordChange: { limit: 5, windowSeconds: 15 * 60 }, // failed current-password checks
+  chatBurst: { limit: 20, windowSeconds: 10 * 60 }, // chat assistant messages per visitor
+  chatDaily: { limit: 150, windowSeconds: 24 * 60 * 60 },
 } as const;
 
 export const UPLOAD_LIMITS = {
@@ -21,6 +23,14 @@ export const UPLOAD_LIMITS = {
   maxBytes: 10 * 1024 * 1024,
   maxImagesPerCar: 20,
 } as const;
+
+/** Hero background video: short, muted, looping clips (FR-HOME-003). */
+export const VIDEO_UPLOAD_LIMITS = {
+  allowedFormats: ["mp4", "webm"],
+  maxBytes: 50 * 1024 * 1024,
+} as const;
+
+export type UploadKind = "image" | "video";
 
 export const DUPLICATE_SUBMISSION_WINDOW_SECONDS = 120; // FR-ENQ-009
 

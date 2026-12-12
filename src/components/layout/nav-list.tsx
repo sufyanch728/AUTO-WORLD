@@ -33,7 +33,10 @@ export function NavList({
 }) {
   return (
     <ul
-      className={cn("flex", orientation === "horizontal" ? "items-center gap-1" : "flex-col gap-1")}
+      className={cn(
+        "flex",
+        orientation === "horizontal" ? "items-center lg:gap-1" : "flex-col gap-1",
+      )}
     >
       {PUBLIC_NAV.map((item) => {
         const active = isActivePath(activePath, item.href);
@@ -44,7 +47,7 @@ export function NavList({
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex items-center rounded-full text-sm font-medium transition-colors",
-                orientation === "horizontal" ? "h-9 px-3.5" : "h-12 px-4 text-base",
+                orientation === "horizontal" ? "h-9 px-1.5 lg:px-3.5" : "h-12 px-4 text-base",
                 active
                   ? "bg-electric-500/12 text-electric-300"
                   : "text-text-muted hover:bg-navy-850 hover:text-text",

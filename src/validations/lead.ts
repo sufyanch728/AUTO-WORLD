@@ -16,7 +16,10 @@ export const LEAD_LIMITS = {
 } as const;
 
 export const ENQUIRY_TYPES = ["vehicle", "general"] as const;
-export const ENQUIRY_SOURCES = ["vehicle_detail", "contact_page"] as const;
+export const ENQUIRY_SOURCES = ["vehicle_detail", "contact_page", "chatbot"] as const;
+/** Where a test-drive request came from; requests saved before this field existed have none. */
+export const TEST_DRIVE_SOURCES = ["website", "chatbot"] as const;
+export type TestDriveSource = (typeof TEST_DRIVE_SOURCES)[number];
 
 type LeadContext = { defaultCountry: string; requireConsent: boolean };
 
@@ -60,7 +63,7 @@ export function enquiryInputSchema({ defaultCountry, requireConsent }: LeadConte
     .object({
       type: z.enum(ENQUIRY_TYPES),
       carId: objectIdSchema.optional(),
-      source: z.enum(ENQUIRY_SOURCES),
+      source: z.enum(["vehicle_detail", "contact_page"]),
       name: nameSchema,
       email: optionalEmailSchema,
       phone: optionalPhone(defaultCountry),
@@ -87,7 +90,10 @@ export function enquiryInputSchema({ defaultCountry, requireConsent }: LeadConte
       }
     });
 }
-export type EnquiryInput = z.output<ReturnType<typeof enquiryInputSchema>>;
+/** Saved enquiries also carry "chatbot", which only the server-side chat assistant sets. */
+export type EnquiryInput = Omit<z.output<ReturnType<typeof enquiryInputSchema>>, "source"> & {
+  source: (typeof ENQUIRY_SOURCES)[number];
+};
 
 export function testDriveInputSchema({ defaultCountry, requireConsent }: LeadContext) {
   return z.object({

@@ -37,6 +37,7 @@ npm run dev                  # http://localhost:3000
 | `npm run db:indexes`       | Create the indexes declared in the models (SRS 8.6)     |
 | `npm run db:backup`        | Back up the database to `backups/<timestamp>`           |
 | `npm run db:restore`       | Restore a backup (`-- --from <folder>`, verified)       |
+| `npm run db:report`        | Read-only summary of the data (`-- --save` to keep it)  |
 | `npm run admin:create`     | Create an administrator (`--reset-password` to recover) |
 | `npm run admin:deactivate` | Deactivate an administrator (`--reactivate` to undo)    |
 | `npm run check`            | Lint, typecheck, format check and tests together        |
@@ -53,7 +54,7 @@ src/
   services/       data reads and business logic
   validations/    Zod schemas (single source of truth for input and settings)
   types/          shared types (API response contract)
-scripts/          seed, db:indexes, db:backup, db:restore, create-admin, deactivate-admin
+scripts/          seed, db:indexes, db:backup, db:restore, db:report, create-admin, deactivate-admin
 tests/            unit and integration (Vitest), e2e (Playwright), all on in-memory MongoDB
 docs/             SRS, administrator guide, operations and launch guide
 ```
@@ -116,6 +117,39 @@ docs/             SRS, administrator guide, operations and launch guide
 - Analytics events (SRS 7.5) go to `window.cdAnalytics` if a provider sets it; otherwise
   they are discarded.
 
+## Chat assistant (optional)
+
+A floating chat bubble on every public page answers questions about stock, offers
+test-drive slots and passes leads to the sales team. It only appears when the chosen
+provider's key is set:
+
+| Setting             | Purpose                                                      |
+| ------------------- | ------------------------------------------------------------ |
+| `CHAT_PROVIDER`     | `gemini` (default, free tier) or `claude`                    |
+| `GEMINI_API_KEY`    | Free key from https://aistudio.google.com/apikey             |
+| `GEMINI_MODEL`      | Optional; defaults to `gemini-3.5-flash`                     |
+| `ANTHROPIC_API_KEY` | For `CHAT_PROVIDER=claude`, from https://platform.claude.com |
+| `CHAT_MODEL`        | Optional; defaults to `claude-haiku-5-5`                     |
+| `CHAT_IP_SALT`      | Random text mixed into visitor IPs before hashing            |
+
+Restart the server (or redeploy) after changing these: the bubble is part of the
+prerendered page shell.
+
+- `POST /api/chat` (`src/app/api/chat/route.ts`) takes the visible conversation (last 20
+  messages, 1,000 characters each). Visitors are limited to 20 messages per 10 minutes and
+  150 per day. Nothing is stored apart from leads the visitor asks to send.
+- The tools in `src/lib/chat/tools.ts` reuse the website's own services: `search_inventory`,
+  `get_car_details`, `get_test_drive_slots` and `save_lead`. Prices and slots therefore always
+  match the site, and the assistant cannot offer a slot the booking form would refuse.
+- Leads go to the existing queues: test drives to Admin → Test drives (marked "via the chat
+  assistant"), callbacks and questions to Admin → Enquiries (source "chat assistant"). They
+  use the same validation, duplicate detection, notification emails and the public-form
+  limit of 5 leads per 10 minutes. Only a name and a mobile number are asked for.
+- The instructions (`src/lib/chat/prompt.ts`) are built from site settings: dealership name,
+  phone, WhatsApp, address, hours and currency. The assistant replies in the visitor's
+  language (including Roman Urdu), understands lakh and crore, never promises prices or
+  financing, and never calls a request a confirmed booking.
+
 ## Admin access (SRS 5.9, 11.1)
 
 - Create the first administrator: `npm run admin:create -- --email you@example.com --name "Your Name"`.
@@ -157,8 +191,11 @@ docs/             SRS, administrator guide, operations and launch guide
   `POST /api/admin/uploads/signature`; the API secret stays on the server. On save, each new
   image is looked up through the Cloudinary Admin API, so its URL, size and format come from
   Cloudinary, and it must be in `CLOUDINARY_UPLOAD_FOLDER` and meet BR-016 (JPEG, PNG, WebP
-  or AVIF, 10 MB, 20 per listing). Removed images are deleted after the save. Without the
-  `CLOUDINARY_*` variables, everything except adding images still works.
+  or AVIF, 10 MB, 20 per listing). Removed images are deleted after the save.
+- Without the `CLOUDINARY_*` variables, `npm run dev` stores uploads in `public/uploads/cars`
+  instead (git-ignored; the format is checked from the file's bytes), so photos can be added
+  from your computer with no account. A production build never does this: there, without
+  Cloudinary, everything except adding images still works.
 
 ## Leads and settings (SRS 5.11, 5.12)
 

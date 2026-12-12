@@ -8,6 +8,17 @@ import { CardListActions } from "./list-toggles";
 import { StatusBadge } from "./status-badge";
 
 /**
+ * How wide a card photo is drawn, so the browser downloads the smallest adequate file.
+ * Cards sit in a 1/2/3-column grid (sm/xl) in the max-w-7xl container; on /cars the grid
+ * shares the row with the 17rem filter sidebar from lg up.
+ */
+export const CARD_SIZES = {
+  fullWidth: "(min-width: 1280px) 390px, (min-width: 640px) calc(50vw - 36px), calc(100vw - 32px)",
+  besideSidebar:
+    "(min-width: 1280px) 284px, (min-width: 1024px) calc(50vw - 196px), (min-width: 640px) calc(50vw - 36px), calc(100vw - 32px)",
+};
+
+/**
  * Vehicle card (FR-CAT-002): primary image, title, year, price and status badge, plus
  * mileage, fuel type and transmission when present. The whole card is one link; the
  * favourite and compare toggles sit above it.
@@ -16,10 +27,16 @@ export function CarCard({
   car,
   regional,
   eager = false,
+  highPriority = false,
+  sizes = CARD_SIZES.fullWidth,
 }: {
   car: PublicCarSummary;
   regional: SiteSettings["regional"];
   eager?: boolean;
+  /** The likely largest image on screen (LCP): fetched before other images. */
+  highPriority?: boolean;
+  /** Rendered width hint for the photo; see CARD_SIZES. */
+  sizes?: string;
 }) {
   const specs = [
     car.mileage !== undefined
@@ -35,13 +52,14 @@ export function CarCard({
         <CarImage
           src={car.image?.url}
           alt={car.image?.alt ?? car.title}
-          sizes="(min-width: 1280px) 400px, (min-width: 768px) 50vw, 100vw"
+          sizes={sizes}
           eager={eager}
+          highPriority={highPriority}
           className="transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transform-none"
         />
         <StatusBadge
           status={car.status}
-          className="bg-ink-950/80 absolute top-3 left-3 backdrop-blur"
+          className="bg-ink-950/85! absolute top-3 left-3 backdrop-blur"
         />
         <CardListActions car={{ id: car.id, slug: car.slug, title: car.title }} />
       </div>

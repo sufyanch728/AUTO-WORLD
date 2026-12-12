@@ -1,4 +1,6 @@
+import { ChatWidget } from "@/components/chat/chat-widget";
 import { Toaster } from "@/components/ui/toaster";
+import { isChatEnabled } from "@/lib/chat/agent";
 import { getSiteSettings } from "@/lib/site-settings";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
@@ -24,6 +26,7 @@ export async function PublicShell({ children }: { children: React.ReactNode }) {
       </main>
       <SiteFooter settings={settings} />
       <Toaster />
+      {isChatEnabled() && <ChatWidget dealershipName={settings.identity.dealershipName} />}
     </>
   );
 }

@@ -333,6 +333,7 @@ export type OverlappingDrive = { id: string; name: string; requestedAt: string }
 
 export type TestDriveDetail = Omit<TestDriveRow, "carTitle" | "carStatus"> & {
   consentAt?: string;
+  source?: string;
   adminNote?: string;
   car: LinkedCar;
   /** Other Confirmed requests for the same car with an overlapping slot (FR-CRM-009). */
@@ -352,6 +353,7 @@ type LeanTestDrive = {
   requestedAt: Date;
   timezone: string;
   consentAt?: Date | null;
+  source?: string | null;
   status: TestDriveStatus;
   adminNote?: string | null;
   statusHistory?: Parameters<typeof toHistory>[0];
@@ -461,6 +463,7 @@ export async function getTestDrive(
     status: d.status,
     flagged: isOpen(d.status) && carStatus !== "Available",
     ...(d.consentAt && { consentAt: d.consentAt.toISOString() }),
+    ...(d.source && { source: d.source }),
     ...(d.adminNote && { adminNote: d.adminNote }),
     car,
     overlaps:

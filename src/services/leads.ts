@@ -4,7 +4,7 @@ import { Types, type Model } from "mongoose";
 import { DUPLICATE_SUBMISSION_WINDOW_SECONDS, publicStatuses } from "@/config/constants";
 import { isValidSlot } from "@/lib/test-drive-slots";
 import { Car, Enquiry, TestDriveRequest } from "@/models";
-import type { EnquiryInput, TestDriveInput } from "@/validations/lead";
+import type { EnquiryInput, TestDriveInput, TestDriveSource } from "@/validations/lead";
 import type { SiteSettings } from "@/validations/site-settings";
 
 /**
@@ -132,6 +132,7 @@ export async function createTestDriveRequest(
   input: TestDriveInput,
   settings: SiteSettings,
   now: Date,
+  source: TestDriveSource = "website",
 ): Promise<LeadResult & { timezone?: string }> {
   const { timezone } = settings.regional;
 
@@ -185,6 +186,7 @@ export async function createTestDriveRequest(
       requestedAt: input.requestedAt,
       timezone,
       ...(input.consent && { consentAt: now }),
+      source,
       status: "Pending",
       statusHistory: [{ from: null, to: "Pending", changedBy: null, changedAt: now }],
     },

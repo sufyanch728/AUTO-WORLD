@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { UPLOAD_LIMITS } from "@/config/constants";
+import { UPLOAD_LIMITS, VIDEO_UPLOAD_LIMITS, type UploadKind } from "@/config/constants";
 import { log } from "./logger";
 
 /**
@@ -72,19 +72,28 @@ export function signParams(params: Record<string, string | number>, apiSecret: s
     .digest("hex");
 }
 
-/** Cloudinary accepts a signed upload for one hour after its timestamp. */
-export function createUploadSignature(config: CloudinaryConfig, nowMs: number): UploadSignature {
+/**
+ * Cloudinary accepts a signed upload for one hour after its timestamp. Videos (the hero
+ * background) go to Cloudinary's video endpoint with their own formats and size limit.
+ */
+export function createUploadSignature(
+  config: CloudinaryConfig,
+  nowMs: number,
+  kind: UploadKind = "image",
+): UploadSignature {
   const timestamp = Math.floor(nowMs / 1000);
-  const params = { allowed_formats: ALLOWED_FORMATS, folder: config.folder, timestamp };
+  const limits = kind === "video" ? VIDEO_UPLOAD_LIMITS : UPLOAD_LIMITS;
+  const allowedFormats = kind === "video" ? limits.allowedFormats.join(",") : ALLOWED_FORMATS;
+  const params = { allowed_formats: allowedFormats, folder: config.folder, timestamp };
   return {
     cloudName: config.cloudName,
     apiKey: config.apiKey,
     timestamp,
     folder: config.folder,
-    allowedFormats: ALLOWED_FORMATS,
+    allowedFormats,
     signature: signParams(params, config.apiSecret),
-    uploadUrl: `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/image/upload`,
-    maxBytes: UPLOAD_LIMITS.maxBytes,
+    uploadUrl: `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/${kind}/upload`,
+    maxBytes: limits.maxBytes,
   };
 }
 
