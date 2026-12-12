@@ -67,7 +67,9 @@ async function Dashboard() {
           title={`Welcome, ${admin.name.split(" ")[0]}`}
           description="Your dealership at a glance."
         />
-        <ButtonLink href="/admin/cars/new">Add vehicle</ButtonLink>
+        <ButtonLink href="/admin/cars/new" className="mb-6 sm:mb-0">
+          Add vehicle
+        </ButtonLink>
       </div>
 
       <section
@@ -96,7 +98,7 @@ async function Dashboard() {
         />
       </section>
 
-      <div className="mt-8 grid gap-6 xl:grid-cols-2">
+      <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
         <section
           aria-labelledby="recent-title"
           className="border-line bg-ink-900 rounded-card border p-5 sm:p-6"
@@ -109,14 +111,17 @@ async function Dashboard() {
           ) : (
             <ul className="divide-line mt-3 divide-y">
               {summary.recentEnquiries.map((e) => (
-                <li key={e.id} className="flex items-start justify-between gap-4 py-3 text-sm">
+                <li
+                  key={e.id}
+                  className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+                >
                   <div className="min-w-0">
                     <Link href={`/admin/enquiries/${e.id}`} className="font-medium hover:underline">
                       {e.name}
                     </Link>
                     <p className="text-text-muted truncate">{e.carTitle ?? "General enquiry"}</p>
                   </div>
-                  <div className="shrink-0 text-right">
+                  <div className="shrink-0 sm:text-right">
                     <Badge tone={e.status === "New" ? "success" : "neutral"}>{e.status}</Badge>
                     <p className="text-text-subtle mt-1 text-xs">
                       {formatDateTime(e.createdAt, regional, "short")}
@@ -140,7 +145,10 @@ async function Dashboard() {
           ) : (
             <ul className="divide-line mt-3 divide-y">
               {summary.upcomingTestDrives.map((t) => (
-                <li key={t.id} className="flex items-start justify-between gap-4 py-3 text-sm">
+                <li
+                  key={t.id}
+                  className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+                >
                   <div className="min-w-0">
                     <Link
                       href={`/admin/test-drives/${t.id}`}
@@ -157,7 +165,7 @@ async function Dashboard() {
                       </p>
                     )}
                   </div>
-                  <div className="shrink-0 text-right">
+                  <div className="shrink-0 sm:text-right">
                     <p className="tabular-nums">
                       {formatDateTime(
                         t.requestedAt,

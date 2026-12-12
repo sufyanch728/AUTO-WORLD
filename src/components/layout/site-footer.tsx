@@ -30,7 +30,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
     <footer className="border-line bg-ink-900/60 mt-auto border-t">
       <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div className="lg:col-span-2">
-          <Brand name={identity.dealershipName} />
+          <Brand name={identity.dealershipName} logo={identity.logo} />
           <p className="text-text-muted mt-4 max-w-sm text-sm">
             Browse our inventory, compare vehicles side by side and book a test drive online.
           </p>

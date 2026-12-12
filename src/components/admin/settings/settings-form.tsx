@@ -11,6 +11,7 @@ import type { SiteSettings } from "@/validations/site-settings";
 import { adminFetch } from "../api-client";
 import { useConfirm } from "../confirm-dialog";
 import { ImageField } from "./image-field";
+import { VideoField } from "./video-field";
 
 /**
  * Site settings (SRS 5.12, FR-SET-001 to 007). Empty optional values hide the matching
@@ -79,6 +80,14 @@ export function SettingsForm({
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
+  // The version the next save carries: the newest of the loaded page and our own last save,
+  // so saving again before router.refresh() lands isn't refused as a conflict with ourselves.
+  const [version, setVersion] = useState(updatedAt);
+  const [loadedVersion, setLoadedVersion] = useState(updatedAt);
+  if (updatedAt !== loadedVersion) {
+    setLoadedVersion(updatedAt);
+    setVersion(updatedAt);
+  }
 
   const timezones = useMemo(() => {
     try {
@@ -125,7 +134,7 @@ export function SettingsForm({
     setStale(false);
     const result = await adminFetch<{ updatedAt: string }>("/api/admin/settings", {
       method: "PATCH",
-      body: { settings: s, expectedUpdatedAt: updatedAt, confirmCurrencyChange },
+      body: { settings: s, expectedUpdatedAt: version, confirmCurrencyChange },
     });
     if (!result.ok && result.fields.confirmCurrencyChange) {
       setSaving(false);
@@ -140,6 +149,7 @@ export function SettingsForm({
     }
     setSaving(false);
     if (result.ok) {
+      setVersion(result.data.updatedAt);
       setDirty(false);
       toast({ message: "Settings saved. The website shows the changes now." });
       router.refresh();
@@ -201,7 +211,7 @@ export function SettingsForm({
         />
         <ImageField
           label="Logo"
-          hint="Replaces the text wordmark in the header and footer."
+          hint="Shown beside the dealership name in the header and footer, in place of the initial. A transparent PNG works best."
           value={s.identity.logo}
           onChange={(logo) => update("identity", { logo })}
           uploadsEnabled={uploadsEnabled}
@@ -615,25 +625,32 @@ export function SettingsForm({
             onChange={(e) => setHero({ ctaLabel: e.target.value })}
             error={err("content.hero.ctaLabel")}
           />
-          <TextField
-            label="Background video URL"
-            name="videoUrl"
-            type="url"
-            optional
+        </div>
+
+        <fieldset className="border-line space-y-5 rounded-xl border p-4">
+          <legend className="px-1 text-sm font-semibold">Hero background</legend>
+          <p className="text-text-subtle -mt-1 text-xs">
+            Use an image, a video, or both. With both, the video plays over the image, and the image
+            is shown while the video loads, on slow connections and to visitors who prefer reduced
+            motion.
+          </p>
+          <ImageField
+            label="Background image"
+            value={s.content.hero.image}
+            onChange={(image) => setHero({ image })}
+            uploadsEnabled={uploadsEnabled}
+            confirm={confirm}
+            error={err("content.hero.image")}
+          />
+          <VideoField
+            label="Background video"
             value={s.content.hero.videoUrl}
-            onChange={(e) => setHero({ videoUrl: e.target.value })}
-            hint="An https link to an MP4 file. Not loaded on slow connections."
+            onChange={(videoUrl) => setHero({ videoUrl })}
+            uploadsEnabled={uploadsEnabled}
+            confirm={confirm}
             error={err("content.hero.videoUrl")}
           />
-        </div>
-        <ImageField
-          label="Hero image"
-          value={s.content.hero.image}
-          onChange={(image) => setHero({ image })}
-          uploadsEnabled={uploadsEnabled}
-          confirm={confirm}
-          error={err("content.hero.image")}
-        />
+        </fieldset>
 
         <ListEditor
           legend="Highlights"
@@ -735,12 +752,12 @@ function ListEditor<T>({
       </legend>
       {items.map((item, i) => (
         <div key={i}>
-          <div className="flex items-start gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
             {render(item, (next) => onChange(items.map((x, j) => (j === i ? next : x))), i)}
             <Button
               size="sm"
               variant="ghost"
-              className="text-danger"
+              className="text-danger self-end sm:self-auto"
               aria-label={`Remove ${legend.toLowerCase()} ${i + 1}`}
               onClick={() => onChange(items.filter((_, j) => j !== i))}
             >

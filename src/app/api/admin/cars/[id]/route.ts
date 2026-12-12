@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { apiError, apiOk } from "@/lib/api";
 import { logAdminError, parseAdminBody, revalidateCars, serviceError } from "@/lib/admin-api";
 import { requireAdminApi } from "@/lib/admin-session";
-import { cloudinaryImageLookup, destroyImages, getCloudinaryConfig } from "@/lib/cloudinary";
+import { destroyUploads, getUploadBackend } from "@/lib/uploads";
 import { deleteCar, getAdminCar, updateCar, countOpenTestDrives } from "@/services/admin-cars";
 import { adminCarUpdateSchema } from "@/validations/car";
 import { log } from "@/lib/logger";
@@ -36,17 +36,16 @@ export async function PATCH(request: Request, ctx: Context) {
   if ("response" in body) return body.response;
 
   try {
-    const config = getCloudinaryConfig();
-    const result = await updateCar(id, body.data, config && cloudinaryImageLookup(config));
+    const result = await updateCar(id, body.data, getUploadBackend()?.lookup ?? null);
     if (result.kind !== "ok") {
       if (result.kind === "invalid" && result.discard?.length) {
-        after(() => destroyImages(result.discard!, config));
+        after(() => destroyUploads(result.discard!));
       }
       return serviceError(requestId, result);
     }
     const { car, removedImages } = result.value;
     revalidateCars();
-    if (removedImages.length) after(() => destroyImages(removedImages, config));
+    if (removedImages.length) after(() => destroyUploads(removedImages));
     log.info("admin.car_updated", { requestId, carId: id });
     return apiOk(requestId, car);
   } catch (error) {
@@ -67,7 +66,7 @@ export async function DELETE(request: Request, ctx: Context) {
     revalidateCars();
     const outcome = result.value;
     if (outcome.result === "deleted" && outcome.images.length) {
-      after(() => destroyImages(outcome.images));
+      after(() => destroyUploads(outcome.images));
     }
     log.info(`admin.car_${outcome.result}`, { requestId, carId: id });
     return apiOk(requestId, { result: outcome.result });

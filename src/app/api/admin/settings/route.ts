@@ -2,7 +2,7 @@ import { revalidateTag } from "next/cache";
 import { apiError, apiOk } from "@/lib/api";
 import { logAdminError, parseAdminBody } from "@/lib/admin-api";
 import { requireAdminApi } from "@/lib/admin-session";
-import { cloudinaryImageLookup, getCloudinaryConfig } from "@/lib/cloudinary";
+import { getUploadBackend } from "@/lib/uploads";
 import { SITE_SETTINGS_TAG } from "@/lib/site-settings";
 import { getEditableSettings, saveSettings } from "@/services/admin-settings";
 import { settingsUpdateSchema } from "@/validations/site-settings";
@@ -28,7 +28,6 @@ export async function PATCH(request: Request) {
   const body = await parseAdminBody(request, requestId, settingsUpdateSchema, 128 * 1024);
   if ("response" in body) return body.response;
   try {
-    const config = getCloudinaryConfig();
     const result = await saveSettings(
       body.data.settings,
       {
@@ -36,7 +35,7 @@ export async function PATCH(request: Request) {
         confirmCurrencyChange: body.data.confirmCurrencyChange,
       },
       admin.id,
-      config && cloudinaryImageLookup(config),
+      getUploadBackend()?.lookup ?? null,
     );
     switch (result.kind) {
       case "conflict":

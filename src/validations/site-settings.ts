@@ -3,13 +3,14 @@ import { isAllowedMapEmbed } from "@/config/security";
 import { SITE_DEFAULTS, SOCIAL_NETWORKS } from "@/config/site-defaults";
 import {
   countryCodeSchema,
-  httpsUrlSchema,
+  imageUrlSchema,
   isValidCurrency,
   isValidLocale,
   isValidTimeZone,
   minutesOfDay,
   optionalEmailSchema,
   optionalHttpsUrlSchema,
+  optionalVideoUrlSchema,
   optionalText,
   timeOfDaySchema,
   trimmed,
@@ -25,7 +26,7 @@ const D = SITE_DEFAULTS;
 
 export const imageRefSchema = z.object({
   publicId: trimmed(1, 255),
-  url: httpsUrlSchema,
+  url: imageUrlSchema,
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   alt: optionalText(150),
@@ -154,7 +155,7 @@ export const siteSettingsSchema = z.object({
           text: optionalText(300).default(D.content.hero.text),
           ctaLabel: trimmed(1, 40).default(D.content.hero.ctaLabel),
           image: imageRefSchema.nullable().default(null),
-          videoUrl: optionalHttpsUrlSchema,
+          videoUrl: optionalVideoUrlSchema,
         })
         .prefault({}),
       testimonials: z

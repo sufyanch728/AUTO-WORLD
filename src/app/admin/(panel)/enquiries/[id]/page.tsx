@@ -15,6 +15,12 @@ import { getEnquiry } from "@/services/admin-leads";
 
 export const metadata: Metadata = { title: "Enquiry" };
 
+const ENQUIRY_SOURCE_LABEL: Record<string, string> = {
+  contact_page: "contact page",
+  vehicle_detail: "vehicle page",
+  chatbot: "chat assistant",
+};
+
 const LABELS: Record<EnquiryStatus, string> = {
   New: "Mark as new (not spam)",
   Contacted: "Mark contacted",
@@ -76,7 +82,7 @@ async function Enquiry({ params }: { params: PageProps<"/admin/enquiries/[id]">[
             </h2>
             <p className="text-text-subtle mt-0.5 text-xs">
               Received {formatDateTime(enquiry.createdAt, settings.regional)} from the{" "}
-              {enquiry.source === "contact_page" ? "contact page" : "vehicle page"}
+              {ENQUIRY_SOURCE_LABEL[enquiry.source] ?? "website"}
               {enquiry.consentAt ? " · consent given" : ""}
             </p>
             {/* Customer text is shown as plain text, never as HTML. */}

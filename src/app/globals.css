@@ -1,27 +1,30 @@
 @import "tailwindcss";
 
+/* light:* applies in the white theme (html[data-theme="light"], set by ThemeToggle). */
+@custom-variant light (html[data-theme="light"] &);
+
 /*
  * Futuristic Automotive design tokens (SRS v1.1, section 2.4).
- * Dark is the only theme in the first release. Colours are chosen so body
+ * Dark (black) is the default theme; the white theme is further down. Colours are chosen so body
  * text and controls meet WCAG 2.2 AA contrast on the base surfaces.
  */
 @theme {
   --color-ink-950: #05070d; /* page background */
-  --color-ink-900: #0b1220; /* base surface */
-  --color-navy-850: #0f1a33; /* raised surface / cards */
-  --color-navy-800: #14254a; /* hover / selected surface */
-  --color-navy-700: #1e3566; /* borders on raised surfaces */
-  --color-line: #22314f; /* hairlines */
+  --color-ink-900: #140c0d; /* base surface */
+  --color-navy-850: #221214; /* raised surface / cards */
+  --color-navy-800: #3a181b; /* hover / selected surface */
+  --color-navy-700: #642a2f; /* borders on raised surfaces */
+  --color-line: #45262a; /* hairlines */
 
-  --color-text: #e8eefb; /* primary text  ~15:1 on ink-900 */
-  --color-text-muted: #a3b1cc; /* secondary text ~8:1 on ink-900 */
-  --color-text-subtle: #7d8cab; /* captions ~5:1 on ink-900 */
+  --color-text: #f7eeee; /* primary text  ~15:1 on ink-900 */
+  --color-text-muted: #c4b5b6; /* secondary text ~8:1 on ink-900 */
+  --color-text-subtle: #9c8a8b; /* captions ~5:1 on ink-900 */
 
-  --color-electric-300: #8cc4ff;
-  --color-electric-400: #5aaaff;
-  --color-electric-500: #3b9cff; /* primary action */
-  --color-electric-600: #1f7fe6;
-  --color-neon: #38e1ff; /* emphasis only */
+  --color-electric-300: #ffa8a8;
+  --color-electric-400: #ff7070;
+  --color-electric-500: #ff4545; /* primary action */
+  --color-electric-600: #d92d2d;
+  --color-neon: #ff8a5c; /* emphasis only */
 
   --color-success: #34d399;
   --color-warning: #fbbf24;
@@ -31,29 +34,92 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --radius-card: 1rem;
-  --shadow-glow: 0 0 0 1px rgb(59 156 255 / 0.35), 0 8px 32px -8px rgb(59 156 255 / 0.45);
+  --shadow-glow: 0 0 0 1px rgb(255 69 69 / 0.35), 0 8px 32px -8px rgb(255 69 69 / 0.45);
 }
 
 /* Glass-inspired panel, used sparingly (SRS 2.4). Solid fallback where blur is unsupported. */
 @utility glass {
-  background-color: rgb(15 26 51 / 0.92);
-  border: 1px solid rgb(30 53 102 / 0.7);
+  background-color: color-mix(in srgb, var(--color-navy-850) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-navy-700) 70%, transparent);
   @supports (backdrop-filter: blur(1px)) {
-    background-color: rgb(15 26 51 / 0.6);
+    background-color: color-mix(in srgb, var(--color-navy-850) 60%, transparent);
     backdrop-filter: blur(14px);
+  }
+  /* Solid in the white theme: it would turn grey over the dark hero. */
+  html[data-theme="light"] & {
+    background-color: var(--color-ink-900);
   }
 }
 
-/* Soft electric glow behind hero and page-header bands. */
+/* Soft red glow behind hero and page-header bands. */
 @utility bg-hero-glow {
   background-image:
-    radial-gradient(ellipse at top right, rgb(59 156 255 / 0.18), transparent 55%),
-    radial-gradient(ellipse at bottom left, rgb(20 37 74 / 0.9), transparent 60%);
+    radial-gradient(ellipse at top right, rgb(255 69 69 / 0.18), transparent 55%),
+    radial-gradient(
+      ellipse at bottom left,
+      color-mix(in srgb, var(--color-navy-800) 90%, transparent),
+      transparent 60%
+    );
 }
 
 @layer base {
   html {
     color-scheme: dark;
+  }
+
+  /*
+   * White theme: the token names stay, the values flip. "ink" and "navy" become white and
+   * greys, and the reds darken so they keep AA contrast on white (and under white text).
+   */
+  html[data-theme="light"] {
+    color-scheme: light;
+
+    --color-ink-950: #ffffff;
+    --color-ink-900: #ffffff;
+    --color-navy-850: #f4f4f5;
+    --color-navy-800: #e4e4e7;
+    --color-navy-700: #c4c4ca;
+    --color-line: #d9d9de;
+
+    --color-text: #0a0a0a;
+    --color-text-muted: #3f3f46;
+    --color-text-subtle: #5f5f68;
+
+    --color-electric-300: #b01818;
+    --color-electric-400: #c02020;
+    --color-electric-500: #d92d2d;
+    --color-electric-600: #b51d1d;
+    --color-neon: #c2410c;
+
+    --color-success: #047857;
+    --color-warning: #92400e;
+    --color-danger: #b91c1c;
+  }
+
+  /* A section that stays dark in the white theme (the hero). Same values as @theme. */
+  html[data-theme="light"] [data-theme="dark"] {
+    color-scheme: dark;
+
+    --color-ink-950: #05070d;
+    --color-ink-900: #140c0d;
+    --color-navy-850: #221214;
+    --color-navy-800: #3a181b;
+    --color-navy-700: #642a2f;
+    --color-line: #45262a;
+
+    --color-text: #f7eeee;
+    --color-text-muted: #c4b5b6;
+    --color-text-subtle: #9c8a8b;
+
+    --color-electric-300: #ffa8a8;
+    --color-electric-400: #ff7070;
+    --color-electric-500: #ff4545;
+    --color-electric-600: #d92d2d;
+    --color-neon: #ff8a5c;
+
+    --color-success: #34d399;
+    --color-warning: #fbbf24;
+    --color-danger: #f87171;
   }
 
   body {

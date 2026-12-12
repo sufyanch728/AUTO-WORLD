@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { apiOk } from "@/lib/api";
 import { logAdminError, parseAdminBody, serviceError } from "@/lib/admin-api";
 import { requireAdminApi } from "@/lib/admin-session";
-import { cloudinaryImageLookup, destroyImages, getCloudinaryConfig } from "@/lib/cloudinary";
+import { destroyUploads, getUploadBackend } from "@/lib/uploads";
 import { createCar, listAdminCars } from "@/services/admin-cars";
 import { adminCarListQuerySchema, adminCarSchema } from "@/validations/car";
 import { log } from "@/lib/logger";
@@ -33,11 +33,10 @@ export async function POST(request: Request) {
   if ("response" in body) return body.response;
 
   try {
-    const config = getCloudinaryConfig();
-    const result = await createCar(body.data, admin.id, config && cloudinaryImageLookup(config));
+    const result = await createCar(body.data, admin.id, getUploadBackend()?.lookup ?? null);
     if (result.kind !== "ok") {
       if (result.kind === "invalid" && result.discard?.length) {
-        after(() => destroyImages(result.discard!, config));
+        after(() => destroyUploads(result.discard!));
       }
       return serviceError(requestId, result);
     }

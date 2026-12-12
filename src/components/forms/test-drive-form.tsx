@@ -48,8 +48,29 @@ export function TestDriveForm({
   const [date, setDate] = useState("");
   const [slots, setSlots] = useState<SlotsData | null>(null);
   const [slot, setSlot] = useState("");
+  // Dates are loaded once the form comes near the screen, not on every page view: most
+  // visitors never scroll this far, and the request would compete with the page's own
+  // loading (an API call and a database query per view otherwise).
+  const [nearScreen, setNearScreen] = useState(false);
 
   useEffect(() => {
+    const form = formRef.current;
+    if (!form || nearScreen) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNearScreen(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, [formRef, nearScreen]);
+
+  useEffect(() => {
+    if (!nearScreen) return;
     const controller = new AbortController();
     getJson<DatesData>(`${LEAD_ENDPOINTS.slots}?carId=${car.id}`, controller.signal)
       .then((res) => {
@@ -61,7 +82,7 @@ export function TestDriveForm({
           setLoadError("We couldn't load available times. Please try again later.");
       });
     return () => controller.abort();
-  }, [car.id]);
+  }, [car.id, nearScreen]);
 
   useEffect(() => {
     if (!date) return;

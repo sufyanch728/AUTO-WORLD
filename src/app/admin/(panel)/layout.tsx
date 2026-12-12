@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AdminNav, NavLinks } from "@/components/admin/admin-nav";
 import { AdminUserMenu } from "@/components/admin/admin-user-menu";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Toaster } from "@/components/ui/toaster";
 
 /**
@@ -32,7 +33,8 @@ export default function PanelLayout({ children }: LayoutProps<"/admin">) {
         </Link>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="border-line flex h-16 items-center justify-end border-b px-4 sm:px-8">
+        <header className="border-line flex h-16 items-center justify-end gap-3 border-b px-4 sm:px-8">
+          <ThemeToggle />
           <Suspense fallback={null}>
             <AdminUserMenu />
           </Suspense>

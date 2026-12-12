@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AppImage } from "@/components/ui/app-image";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { INVENTORY_PATH } from "@/config/inventory";
@@ -18,9 +18,14 @@ export function Hero({ settings, inStock }: { settings: SiteSettings; inStock: n
   const image = hero.image;
 
   return (
-    <section aria-labelledby="hero-title" className="relative isolate overflow-hidden">
+    // Dark in both themes: the headline sits on a photo or video behind a dark overlay.
+    <section
+      aria-labelledby="hero-title"
+      data-theme="dark"
+      className="bg-ink-950 text-text relative isolate overflow-hidden"
+    >
       <div className="absolute inset-0 -z-10">
-        <Image
+        <AppImage
           src={image?.url ?? DEFAULT_HERO_IMAGE}
           alt={image?.alt ?? ""}
           fill

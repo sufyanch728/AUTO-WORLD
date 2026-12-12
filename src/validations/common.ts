@@ -34,6 +34,34 @@ export const httpsUrlSchema = z
   .max(2048)
   .pipe(z.url({ protocol: /^https$/, error: "Must be an https:// URL" }));
 
+/**
+ * A stored image's address: an https URL (Cloudinary) or a path to a file this site serves
+ * itself (seed images under /images, development uploads under /uploads).
+ */
+export const imageUrlSchema = z.union([
+  httpsUrlSchema,
+  z
+    .string()
+    .trim()
+    .max(512)
+    .regex(/^\/(images|uploads)\/(?!.*\.\.)[\w\-./]+$/, "Must be an https:// URL"),
+]);
+
+/**
+ * The hero background video: an https link (Cloudinary or elsewhere), a video uploaded in
+ * development (/uploads/videos), or empty for none.
+ */
+export const optionalVideoUrlSchema = z
+  .union([
+    z.literal(""),
+    httpsUrlSchema,
+    z
+      .string()
+      .trim()
+      .regex(/^\/uploads\/videos\/[0-9a-f-]{36}\.(mp4|webm)$/, "Must be an https:// URL"),
+  ])
+  .default("");
+
 export const optionalHttpsUrlSchema = z.union([z.literal(""), httpsUrlSchema]).default("");
 
 /** 24-hour "HH:MM". */

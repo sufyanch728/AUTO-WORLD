@@ -19,9 +19,17 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   images: {
-    // Cloudinary resizes and converts images; local files are served as-is (SRS 9.2).
-    loader: "custom",
-    loaderFile: "./src/lib/image-loader.ts",
+    // Local files (uploads, seed images) are resized and served as AVIF or WebP by the
+    // built-in optimizer; Cloudinary URLs use Cloudinary's own transformations through a
+    // per-image loader (src/components/ui/app-image.tsx), so they are never optimized twice.
+    formats: ["image/avif", "image/webp"],
+    qualities: [75],
+    localPatterns: [
+      { pathname: "/uploads/**", search: "" },
+      { pathname: "/images/**", search: "" },
+    ],
+    // Upload file names are unique and never reused, so an optimized copy never goes stale.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   turbopack: {
     rules: {
@@ -38,6 +46,11 @@ const nextConfig: NextConfig = {
       // Local and staging deployments are never indexed (SRS 15.1); the admin never is.
       ...(isIndexingAllowed(process.env) ? [] : [{ source: "/:path*", headers: noindex }]),
       { source: "/admin/:path*", headers: noindex },
+      // Upload file names are unique and never reused, so browsers can keep the video.
+      {
+        source: "/uploads/videos/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
 };

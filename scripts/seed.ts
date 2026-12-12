@@ -9,7 +9,6 @@
  * when NODE_ENV is production unless --allow-production is passed.
  */
 import { connectToDatabase, disconnectFromDatabase, getMongoUri } from "@/lib/db";
-import { generateCarSlug } from "@/lib/slug";
 import {
   ALL_MODELS,
   Car,
@@ -18,84 +17,17 @@ import {
   SiteSettingsModel,
   TestDriveRequest,
 } from "@/models";
-import { carInputSchema, getPublicationIssues, requiresPublicationChecks } from "@/validations/car";
 import { siteSettingsSchema } from "@/validations/site-settings";
+import { buildCar } from "./lib/build-car";
 import { describeMongoUri, hasFlag, loadScriptEnv } from "./lib/script-env";
 import {
   SEED_CARS,
   SEED_LEAD_EMAIL_DOMAIN,
   SEED_SITE_SETTINGS,
   SEED_STOCK_PREFIX,
-  type SeedCar,
 } from "./seed-data";
 
 const DAY = 24 * 60 * 60 * 1000;
-
-/** Deterministic slug so re-running the seed keeps URLs stable. */
-function seedSlug(car: SeedCar): string {
-  return generateCarSlug(
-    car,
-    car.stockNumber.toLowerCase().replace(SEED_STOCK_PREFIX.toLowerCase(), "s"),
-  );
-}
-
-function buildCar(car: SeedCar, now: Date) {
-  const { stockNumber, status, image, publishedDaysAgo, ...input } = car;
-  const fields = carInputSchema.parse({ ...input, images: [] });
-  const images = [
-    {
-      publicId: `seed/${image}`,
-      url: `/images/seed/${image}.svg`,
-      width: 1200,
-      height: 900,
-      format: "svg",
-      alt: fields.title,
-      order: 0,
-      isPrimary: true,
-    },
-  ];
-
-  if (requiresPublicationChecks(status)) {
-    const issues = getPublicationIssues({ ...fields, images });
-    if (issues.length > 0) {
-      throw new Error(
-        `${stockNumber} cannot be ${status}: ${issues.map((i) => i.message).join("; ")}`,
-      );
-    }
-  }
-
-  const publishedAt =
-    publishedDaysAgo !== undefined ? new Date(now.getTime() - publishedDaysAgo * DAY) : undefined;
-
-  return {
-    ...fields,
-    slug: seedSlug(car),
-    stockNumber,
-    status,
-    images,
-    publishedAt,
-    statusHistory: [
-      {
-        from: null,
-        to: "Draft",
-        changedBy: null,
-        changedAt: publishedAt ?? now,
-        note: "Seed data",
-      },
-      ...(status !== "Draft"
-        ? [
-            {
-              from: "Draft",
-              to: status,
-              changedBy: null,
-              changedAt: publishedAt ?? now,
-              note: "Seed data",
-            },
-          ]
-        : []),
-    ],
-  };
-}
 
 async function main() {
   loadScriptEnv();

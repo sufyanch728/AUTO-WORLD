@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AdminPageHeader, AdminPageSkeleton } from "@/components/admin/admin-page";
 import { SettingsForm } from "@/components/admin/settings/settings-form";
 import { requireAdmin } from "@/lib/admin-session";
-import { getCloudinaryConfig } from "@/lib/cloudinary";
+import { getUploadBackend } from "@/lib/uploads";
 import { getEditableSettings } from "@/services/admin-settings";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -31,7 +31,7 @@ async function Settings() {
         key={updatedAt ?? "new"}
         initial={settings}
         updatedAt={updatedAt}
-        uploadsEnabled={getCloudinaryConfig() !== null}
+        uploadsEnabled={getUploadBackend() !== null}
       />
     </>
   );

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { InlineScript } from "@/components/ui/inline-script";
 import { getSiteSettings } from "@/lib/site-settings";
 import "./globals.css";
 
@@ -27,12 +28,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: "#05070d",
-  colorScheme: "dark",
+  colorScheme: "dark light",
 };
+
+/** Applies the saved theme before first paint. The key matches THEME_STORAGE_KEY. */
+const THEME_SCRIPT = `try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} h-full antialiased`}>
+    // The script sets data-theme before React hydrates.
+    <html lang="en" className={`${display.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <InlineScript html={THEME_SCRIPT} />
+      </head>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );

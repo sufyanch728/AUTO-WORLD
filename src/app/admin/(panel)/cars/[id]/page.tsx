@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { AdminPageHeader, AdminPageSkeleton } from "@/components/admin/admin-page";
 import { CarEditor } from "@/components/admin/cars/car-editor";
 import { requireAdmin } from "@/lib/admin-session";
-import { getCloudinaryConfig } from "@/lib/cloudinary";
+import { getUploadBackend } from "@/lib/uploads";
 import { getSiteSettings } from "@/lib/site-settings";
 import { countOpenTestDrives, getAdminCar } from "@/services/admin-cars";
 import { getPublicationIssues } from "@/validations/car";
@@ -54,7 +54,7 @@ async function EditCar({ params }: { params: PageProps<"/admin/cars/[id]">["para
         key={car.updatedAt}
         car={car}
         regional={settings.regional}
-        uploadsEnabled={getCloudinaryConfig() !== null}
+        uploadsEnabled={getUploadBackend() !== null}
         openTestDrives={openTestDrives}
         publicationIssues={getPublicationIssues(car)}
       />
